@@ -104,7 +104,7 @@ A new release installs in the background and *waits* (`sw.js` has no `skipWaitin
 **อัปเดต** activates the new worker and reloads once. The app looks for a new version every time it returns to
 the foreground and hourly; Settings → "ตรวจหาเวอร์ชันใหม่" checks manually. **To ship a release:** bump `VERSION` in
 `public/sw.js` and `version` in `package.json`, build, push `dist/` to `gh-pages`.
-Tested: banner logic/UI with a simulated waiting worker. Not tested end-to-end (needs a real service worker, i.e. HTTPS on a device).
+Tested: banner logic/UI with a simulated waiting worker, and **confirmed on a real iPhone** (installed app received the banner and updated to the new version via v0.3.0 → v0.4.0).
 
 ## Install on iPhone
 
@@ -130,7 +130,8 @@ Verified in a desktop browser (375 px emulation): full AREA and SCQR flows, time
 machine (with a mocked recognizer), permission-denied handling, vocab search, favourites, review/delete,
 export/import round trip, production build, manifest + files.
 **Verified by the owner on a real iPhone (Safari):** the microphone works (permission prompt and speech-to-text).
-**Not verified:** service-worker offline mode and Home-Screen-app update behaviour (the embedded test browser
+**Verified by the owner on a real iPhone:** the in-app update banner and update flow.
+**Not verified:** service-worker offline mode (the embedded test browser
 cannot register any service worker, not even an empty one), audio replay on iPhone (off by default).
 
 Known limits: the local coach checks *structure and language*, not whether the answer is on topic; the local grammar checker only catches ~25 common patterns (it is a coach, not a
