@@ -45,6 +45,7 @@ export function Vocab() {
                 <span className="chip">{catName(v.cat).icon} {catName(v.cat).th}</span>
                 <span className="row">
                   <ListenButton text={v.en} label="คำ" small />
+                  <ListenButton text={v.th} lang="th-TH" label="ไทย" small />
                   <ListenButton text={v.example} label="ประโยค" small />
                   <a className="btn ghost sm" href={oxfordUrl(v.en)} target="_blank" rel="noopener noreferrer" aria-label={`ดู ${v.en} ใน Oxford Learner's Dictionaries (เปิดเว็บภายนอก)`}>📚 Oxford ↗</a>
                 </span>

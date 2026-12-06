@@ -111,6 +111,9 @@ export interface Settings {
   showSamples: boolean;
   /** record audio for replay alongside speech recognition (off by default on iOS, where both at once is unreliable) */
   recordAudio: boolean;
+  /** Thai read-aloud style (pitch/rate preset) and preferred voice name ('' = auto, male first) */
+  thaiStyle: 'normal' | 'playful' | 'calm' | 'serious' | 'excited';
+  thaiVoice: string;
 }
 
 export interface AppData {

@@ -18,7 +18,7 @@ export const LevelBadge = ({ level }: { level: Level }) => {
 };
 
 /** Listen button using speech synthesis. Hidden-safe: shows a disabled state if TTS is unsupported. */
-export function ListenButton({ text, label = 'ฟัง', small }: { text: string; label?: string; small?: boolean }) {
+export function ListenButton({ text, label = 'ฟัง', small, lang = 'en-US' }: { text: string; label?: string; small?: boolean; lang?: 'en-US' | 'th-TH' }) {
   const { settings } = useData();
   const [on, setOn] = useState(false);
   if (!caps.tts) return <button className="btn ghost sm" disabled title="เบราว์เซอร์นี้ไม่รองรับเสียงอ่าน">🔇 ไม่รองรับเสียง</button>;
@@ -30,7 +30,7 @@ export function ListenButton({ text, label = 'ฟัง', small }: { text: strin
       onClick={() => {
         if (on) { stopSpeaking(); setOn(false); return; }
         setOn(true);
-        speak(text, settings.speechRate, 'en-US', () => setOn(false));
+        speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice });
       }}
     >
       {on ? '⏹ หยุด' : `🔊 ${label}`}

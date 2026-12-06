@@ -10,6 +10,8 @@ export const defaultSettings: Settings = {
   recognitionLang: 'en-US',
   speechRate: 0.9,
   showSamples: true,
+  thaiStyle: 'normal',
+  thaiVoice: '',
   recordAudio: !/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
 };
 

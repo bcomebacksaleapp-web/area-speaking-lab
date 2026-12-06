@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { actions, useData } from '../lib/storage';
-import { caps, micErrorMessage } from '../lib/speech';
+import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, THAI_STYLES } from '../lib/speech';
 import { Card } from '../components/ui';
 import { applyUpdate, checkForUpdate } from '../lib/update';
 import { parseFirebaseConfig, pushAllNow, saveConfig, signIn, signOutNow, syncConfigured, useSyncStatus } from '../lib/sync';
@@ -10,6 +10,7 @@ export function Settings() {
   const { settings, sessions, favorites } = useData();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [mic, setMic] = useState('');
+  const [thaiVoice, setThaiVoice] = useState('');
   const [aiTest, setAiTest] = useState('');
   const [ver, setVer] = useState('');
   const sync = useSyncStatus();
@@ -79,6 +80,19 @@ export function Settings() {
         </label>
         <label className="check"><input type="checkbox" checked={settings.recordAudio} onChange={(e) => actions.setSettings({ recordAudio: e.target.checked })} /> บันทึกเสียงเพื่อเล่นซ้ำ (บน iPhone อาจรบกวนการถอดเสียง — ปิดไว้เป็นค่าเริ่มต้น)</label>
         <label className="check"><input type="checkbox" checked={settings.showSamples} onChange={(e) => actions.setSettings({ showSamples: e.target.checked })} /> แสดงปุ่มประโยคตัวอย่างระหว่างฝึก</label>
+        <label className="field"><span>สไตล์เสียงไทย</span>
+          <select value={settings.thaiStyle} onChange={(e) => actions.setSettings({ thaiStyle: e.target.value as typeof settings.thaiStyle })}>
+            {Object.entries(THAI_STYLES).map(([k, v]) => <option key={k} value={k}>{v.th}</option>)}
+          </select>
+        </label>
+        <label className="field"><span>เสียงไทย</span>
+          <select value={settings.thaiVoice} onChange={(e) => actions.setSettings({ thaiVoice: e.target.value })}>
+            <option value="">อัตโนมัติ (เลือกเสียงผู้ชายก่อน)</option>
+            {thaiVoices().map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+          </select>
+        </label>
+        <button className="btn" onClick={() => { const t = pickThaiVoice(settings.thaiVoice); setThaiVoice(!t.voice ? 'เครื่องนี้ไม่มีเสียงภาษาไทย — ติดตั้งภาษาไทยในระบบ (Windows: การตั้งค่า › เวลาและภาษา › เสียงพูด)' : t.male ? `ใช้เสียงผู้ชาย: ${t.voice.name}` : `ไม่พบเสียงผู้ชายไทยในเครื่องนี้ จึงใช้เสียง ${t.voice.name} แทน (iPhone มีเสียงไทยผู้หญิงเท่านั้น; Edge บน Windows มี “Niwat” เป็นเสียงผู้ชาย)`); speak('สวัสดีครับ วันนี้เรามาฝึกพูดภาษาอังกฤษกัน', 1, 'th-TH', undefined, { style: settings.thaiStyle, voice: settings.thaiVoice }); }}>🔊 ทดสอบเสียงไทย</button>
+        {thaiVoice && <p className="xs">{thaiVoice}</p>}
         <button className="btn" onClick={testMic}>🎤 ทดสอบไมโครโฟน</button>
         {mic && <p className="xs">{mic}</p>}
         <ul className="caps">

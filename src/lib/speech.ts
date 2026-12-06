@@ -188,15 +188,38 @@ export function useRecorder(cfg: { lang: string; recordAudio: boolean; maxSecond
   return { active, seconds, interim, error, setError, start, stop };
 }
 
+const MALE_TH = /niwat|male|ชาย|pattara|somchai|chai/i;
+const FEMALE_TH = /kanya|premwadee|narisa|female|หญิง/i;
+/** Thai voice for text-to-speech; prefers a male one (e.g. Microsoft Niwat on Windows/Edge). iOS ships only a female Thai voice. */
+export const THAI_STYLES: Record<string, { th: string; pitch: number; rate: number }> = {
+  normal: { th: 'ปกติ', pitch: 1, rate: 1 },
+  playful: { th: 'ขี้เล่น', pitch: 1.35, rate: 1.12 },
+  excited: { th: 'ตื่นเต้น กระตือรือร้น', pitch: 1.2, rate: 1.25 },
+  calm: { th: 'สบายๆ นุ่มนวล', pitch: 0.9, rate: 0.85 },
+  serious: { th: 'จริงจัง ทุ้มนิ่ง', pitch: 0.65, rate: 0.9 },
+};
+export const thaiVoices = () => (caps.tts ? window.speechSynthesis.getVoices().filter((x) => x.lang.replace('_', '-').toLowerCase().startsWith('th')) : []);
+
+export function pickThaiVoice(preferred = ''): { voice?: SpeechSynthesisVoice; male: boolean } {
+  if (!caps.tts) return { male: false };
+  const th = thaiVoices();
+  const chosen = preferred && th.find((x) => x.name === preferred);
+  if (chosen) return { voice: chosen, male: MALE_TH.test(chosen.name) && !FEMALE_TH.test(chosen.name) };
+  const male = th.find((x) => MALE_TH.test(x.name) && !FEMALE_TH.test(x.name));
+  if (male) return { voice: male, male: true };
+  return { voice: th[0], male: false };
+}
+
 /** Text-to-speech helper */
-export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => void) {
+export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => void, thai?: { style?: string; voice?: string }) {
   if (!caps.tts) return false;
   const synth = window.speechSynthesis;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
   u.rate = rate;
-  const v = synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
+  if (lang.startsWith('th')) { const st = THAI_STYLES[thai?.style ?? 'normal'] ?? THAI_STYLES.normal; u.pitch = st.pitch; u.rate = rate * st.rate; }
+  const v = lang.startsWith('th') ? pickThaiVoice(thai?.voice).voice : synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
   if (v) u.voice = v;
   u.onend = () => onEnd?.();
   u.onerror = () => onEnd?.();

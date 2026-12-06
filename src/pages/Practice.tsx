@@ -210,7 +210,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
           <div className="q-en">{sc.question}</div>
           <div className="q-th">{sc.thai}</div>
           <div className="row wrap">
-            <ListenButton text={sc.question} label="ฟังคำถาม" small />
+            <ListenButton text={sc.question} label="ฟังคำถาม" small /> <ListenButton text={sc.thai} lang="th-TH" label="ฟังคำแปลไทย" small />
             {sc.vocab.map((v) => <a key={v} className="chip" href={oxfordUrl(v)} target="_blank" rel="noopener noreferrer" title={`${thaiFor(v)} · เปิด Oxford`}>{v}</a>)}
           </div>
         </Card>
@@ -262,7 +262,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
         <div className="q-en">{sc.question}</div>
         <div className="q-th">{sc.thai}</div>
         <div className="row wrap">
-          <ListenButton text={sc.question} label="ฟังคำถาม" small />
+          <ListenButton text={sc.question} label="ฟังคำถาม" small /> <ListenButton text={sc.thai} lang="th-TH" label="ฟังคำแปลไทย" small />
           {sc.vocab.map((v) => <a key={v} className="chip" href={oxfordUrl(v)} target="_blank" rel="noopener noreferrer" title={`${thaiFor(v)} · เปิด Oxford`}>{v}</a>)}
         </div>
       </Card>
