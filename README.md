@@ -48,7 +48,7 @@ charts, routing, the service worker and storage are hand-written.
 | 1 | ✅ | Dashboard (sessions, minutes, streak, avg score, AREA completion, charts, recent history) and the AREA engine: full A-R-E-A, one stage, random question, timed challenge (20/30/45/60 s per stage by level). The four answers are combined into one response. |
 | 2 | ✅ | Start/stop recording with live timer, Web Speech API transcription with interim text, editable transcript, replay of recorded audio, clear & retry, mic-permission and unsupported-browser handling. |
 | 3 | ✅ | Coach: 25 pts each for AREA structure, grammar, vocabulary, clarity; Thai explanations, grammar corrections, better sentences, missing AREA parts, recommended vocabulary, suggested full answer. Local rule-based by default; optional backend. |
-| 4 | ✅ | 68 scenarios (36 AREA + 16 SCQA + 16 SCQR) in 5 categories / 4 levels (English question, Thai translation, vocabulary, AREA sample sequence) and a searchable bank of ~150 English–Thai terms with IPA, example sentence, category and favourites. |
+| 4 | ✅ | 68 scenarios (36 AREA + 16 SCQA + 16 SCQR) in 5 categories / 4 levels (English question, Thai translation, vocabulary, AREA sample sequence) and a searchable bank of 350 English–Thai terms with IPA, example sentence, category and favourites. |
 | 5 | ✅ | Progress charts (score over time, per-category averages, minutes), session review & delete, JSON export / import (merge or replace), PWA manifest + offline service worker. |
 
 ## Speech support (be honest about the browser)

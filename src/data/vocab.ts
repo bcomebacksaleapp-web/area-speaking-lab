@@ -1,9 +1,11 @@
 import type { CategoryId, VocabItem } from '../types';
+import { VOCAB_MORE } from './vocab2.ts';
 
 type T = [string, string, string, string];
 const mk = (cat: CategoryId, rows: T[]): VocabItem[] => rows.map(([en, th, pron, example]) => ({ en, th, pron, example, cat }));
 
 export const VOCAB: VocabItem[] = [
+  ...VOCAB_MORE,
   ...mk('site', [
     ['progress', 'ความคืบหน้า', '/ˈprɑːɡres/', 'The progress this week is good.'],
     ['on schedule', 'ตามกำหนดเวลา', '/ɑːn ˈskedʒuːl/', 'The structure work is on schedule.'],
