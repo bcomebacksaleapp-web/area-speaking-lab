@@ -188,6 +188,7 @@ export function useRecorder(cfg: { lang: string; recordAudio: boolean; maxSecond
   return { active, seconds, interim, error, setError, start, stop };
 }
 
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const MALE_TH = /niwat|male|ชาย|pattara|somchai|chai/i;
 const FEMALE_TH = /kanya|premwadee|narisa|female|หญิง/i;
 /** Thai voice for text-to-speech; prefers a male one (e.g. Microsoft Niwat on Windows/Edge). iOS ships only a female Thai voice. */
@@ -219,7 +220,7 @@ export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => vo
   u.lang = lang;
   u.rate = rate;
   if (lang.startsWith('th')) { const st = THAI_STYLES[thai?.style ?? 'normal'] ?? THAI_STYLES.normal; u.pitch = st.pitch; u.rate = rate * st.rate; }
-  const v = lang.startsWith('th') ? pickThaiVoice(thai?.voice).voice : synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
+  const v = lang.startsWith('th') ? (isIOS && !thai?.voice ? undefined : pickThaiVoice(thai?.voice).voice) : synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
   if (v) u.voice = v;
   u.onend = () => onEnd?.();
   u.onerror = () => onEnd?.();
