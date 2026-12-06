@@ -87,6 +87,15 @@ transcript, duration, score, feedback), favourites and settings. Recorded audio 
 exported (kept in memory for replay during the current session only).
 **Safari and the installed Home-Screen app have separate storage** — back up with Settings → JSON export.
 
+## Update notification
+
+A new release installs in the background and *waits* (`sw.js` has no `skipWaiting` on install), then a banner
+"🆕 มีเวอร์ชันใหม่ — อัปเดต / ภายหลัง" appears (not during a practice, so answers are never lost). Tapping
+**อัปเดต** activates the new worker and reloads once. The app looks for a new version every time it returns to
+the foreground and hourly; Settings → "ตรวจหาเวอร์ชันใหม่" checks manually. **To ship a release:** bump `VERSION` in
+`public/sw.js` and `version` in `package.json`, build, push `dist/` to `gh-pages`.
+Tested: banner logic/UI with a simulated waiting worker. Not tested end-to-end (needs a real service worker, i.e. HTTPS on a device).
+
 ## Install on iPhone
 
 Host `dist/` on any HTTPS static host (GitHub Pages works: all paths are relative), open in **Safari** →

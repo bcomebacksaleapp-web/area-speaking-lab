@@ -6,6 +6,7 @@ import { Vocab } from './pages/Vocab';
 import { Progress } from './pages/Progress';
 import { Settings } from './pages/Settings';
 import { SCENARIOS } from './data/scenarios';
+import { UpdateBanner } from './components/UpdateBanner';
 import type { PracticeMode, Scenario, Stage } from './types';
 import { stagesOf } from './types';
 
@@ -57,6 +58,7 @@ export default function App() {
   const go = (t: Tab) => { setTab(t); if (t !== 'progress') setReview(null); window.scrollTo(0, 0); };
   return (
     <div className="shell">
+      <UpdateBanner />
       <nav className="nav" aria-label="เมนูหลัก">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>

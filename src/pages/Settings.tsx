@@ -2,12 +2,14 @@ import { useRef, useState } from 'react';
 import { actions, useData } from '../lib/storage';
 import { caps, micErrorMessage } from '../lib/speech';
 import { Card } from '../components/ui';
+import { applyUpdate, checkForUpdate } from '../lib/update';
 
 export function Settings() {
   const { settings, sessions, favorites } = useData();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [mic, setMic] = useState('');
   const [aiTest, setAiTest] = useState('');
+  const [ver, setVer] = useState('');
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -111,7 +113,17 @@ export function Settings() {
         <hr />
         <button className="btn danger" onClick={() => { if (window.confirm('ลบข้อมูลทั้งหมด (ประวัติ คำโปรด การตั้งค่า)? ไม่สามารถกู้คืนได้ — แนะนำให้สำรองก่อน')) { actions.reset(); setMsg({ ok: true, text: 'ลบข้อมูลทั้งหมดแล้ว' }); } }}>ลบข้อมูลทั้งหมด</button>
       </Card>
-      <p className="muted xs center-t">AREA Speaking Lab v0.1</p>
+      <Card>
+        <h3 className="h3">เวอร์ชันแอป</h3>
+        <p className="xs">เวอร์ชัน {__APP_VERSION__}</p>
+        <button className="btn" onClick={async () => {
+          setVer('กำลังตรวจสอบ…');
+          const r = await checkForUpdate();
+          setVer(r === 'available' ? '🆕 มีเวอร์ชันใหม่ — กดปุ่มอัปเดตด้านล่าง' : r === 'latest' ? '✅ คุณใช้เวอร์ชันล่าสุดแล้ว' : 'ℹ️ ใช้ได้เมื่อเปิดแอปผ่านเว็บที่ติดตั้งแล้ว (HTTPS) เท่านั้น');
+        }}>ตรวจหาเวอร์ชันใหม่</button>
+        {ver && <p className="xs" role="status">{ver}</p>}
+        {ver.startsWith('🆕') && <button className="btn primary block" onClick={applyUpdate}>อัปเดตตอนนี้</button>}
+      </Card>
     </div>
   );
 }
