@@ -1,3 +1,4 @@
+import { lookupWord } from './lookup.ts';
 import { oxfordUrl } from '../src/lib/oxford.ts';
 import { localCoach, stageDone } from '../src/lib/coach.ts';
 import { SCENARIOS } from '../src/data/scenarios.ts';
@@ -122,6 +123,28 @@ function noticeEl(): HTMLElement | null {
   return h('div', 'notice', notice);
 }
 
+let wordBox: HTMLElement | null = null;
+async function showWord(w: string, card: HTMLElement) {
+  wordBox?.remove();
+  const box = h('div', 'wordbox'); wordBox = box; card.appendChild(box);
+  box.appendChild(h('div', 'hint', `กำลังดึง “${w}” จากเว็บ…`));
+  try {
+    const r = await lookupWord(w);
+    if (wordBox !== box) return;
+    box.replaceChildren();
+    const head = h('div', 'row between');
+    head.appendChild(h('b', '', r.word + (r.ipa ? `  ${r.ipa}` : '') + (r.thai ? `  · ${r.thai}` : '')));
+    if (r.audio) { const a = h('button', 'ghost', '🔊'); a.onclick = () => new Audio(r.audio).play(); head.appendChild(a); }
+    box.appendChild(head);
+    r.defs.forEach((d) => box.appendChild(h('div', '', `${d.pos}: ${d.text}`)));
+    if (r.examples.length) { box.appendChild(h('div', 'hint', 'ตัวอย่างประโยค')); r.examples.forEach((x) => box.appendChild(h('div', '', `• ${x}`))); }
+    if (r.related.length) box.appendChild(h('div', 'hint', `คำใกล้เคียง: ${r.related.join(', ')}`));
+    if (!r.from.length) box.appendChild(h('div', 'hint', 'เว็บต้นทางไม่มีข้อมูลคำนี้ หรือยังไม่ได้ต่ออินเทอร์เน็ต'));
+    box.appendChild(h('div', 'hint', r.from.length ? `แหล่ง: ${r.from.join(' · ')}` : ''));
+    box.appendChild(h('a', '', 'ดูต่อใน Oxford Learner’s ↗', { href: oxfordUrl(w), target: '_blank' }));
+  } catch { box.replaceChildren(h('div', 'hint', 'ดึงข้อมูลไม่สำเร็จ')); }
+}
+
 function questionCard(): HTMLElement {
   const c = h('div', 'card');
   const row = h('div', 'row between');
@@ -133,7 +156,7 @@ function questionCard(): HTMLElement {
   c.appendChild(row);
   c.appendChild(h('div', 'th', scenario.thai));
   const tags = h('div', 'tags');
-  scenario.vocab.slice(0, 5).forEach((w) => tags.appendChild(h('a', 'tag', w, { href: oxfordUrl(w), target: '_blank', title: 'เปิดใน Oxford' })));
+  scenario.vocab.slice(0, 5).forEach((w) => { const b = h('button', 'tag', w, { title: 'ดูความหมาย/ตัวอย่างจากเว็บ' }); b.onclick = () => showWord(w, c); tags.appendChild(b); });
   c.appendChild(tags);
   return c;
 }

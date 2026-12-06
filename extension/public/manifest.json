@@ -6,9 +6,27 @@
   "action": {
     "default_title": "AREA Lab",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
   },
-  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
-  "permissions": ["storage"],
-  "minimum_chrome_version": "110"
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "minimum_chrome_version": "110",
+  "host_permissions": [
+    "https://api.dictionaryapi.dev/*",
+    "https://api.datamuse.com/*",
+    "https://api.mymemory.translated.net/*",
+    "https://tatoeba.org/*"
+  ]
 }

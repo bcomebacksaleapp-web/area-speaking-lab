@@ -47,3 +47,5 @@ s { color: var(--bad); } .ok { color: var(--e); font-weight: 600; }
 .hist span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 main { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .tag { text-decoration: none; color: inherit; } .tag:hover { background: var(--a1); color: #fff; }
+button.tag { border: 0; cursor: pointer; color: inherit; } button.tag:hover { background: var(--a1); color: #fff; }
+.wordbox { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); display: grid; gap: 3px; } .wordbox a { color: var(--a1); }
