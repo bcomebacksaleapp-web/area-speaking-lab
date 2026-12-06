@@ -3,6 +3,7 @@ import { fmtDate, fmtDateTime, fmtTime, summary } from '../lib/stats';
 import { BarChart, HBars, LineChart } from '../components/charts';
 import { Card, Empty, LevelBadge, ListenButton } from '../components/ui';
 import { FeedbackView } from '../components/FeedbackView';
+import { PlanView } from '../components/PlanView';
 import { STAGE_META, catName } from '../data/meta';
 import { stagesOf } from '../types';
 import type { Session } from '../types';
@@ -64,7 +65,7 @@ export function Progress({ openId, onOpen }: { openId: string | null; onOpen: (i
 }
 
 const fwLabel = (s: Session) => (s.framework ?? 'area').toUpperCase();
-const modeLabel = (s: Session) => (s.mode === 'full' ? `${fwLabel(s)} ครบ` : s.mode === 'timed' ? 'จับเวลา' : `ทีละส่วน ${s.stagePracticed ? STAGE_META[s.stagePracticed].letter : ''}`);
+const modeLabel = (s: Session) => (s.mode === 'think' ? 'คิดก่อนพูด' : s.mode === 'full' ? `${fwLabel(s)} ครบ` : s.mode === 'timed' ? 'จับเวลา' : `ทีละส่วน ${s.stagePracticed ? STAGE_META[s.stagePracticed].letter : ''}`);
 
 function Trend({ asc }: { asc: Session[] }) {
   const half = Math.floor(asc.length / 2);
@@ -86,6 +87,12 @@ function Review({ s, onBack }: { s: Session; onBack: () => void }) {
         <div className="q-en">{s.question}</div>
         <LevelBadge level={s.level} />
       </Card>
+      {s.plan && (
+        <Card>
+          <h3 className="h3">แผนของคุณ (SCQR)</h3>
+          <PlanView plan={s.plan} />
+        </Card>
+      )}
       <Card>
         <h3 className="h3">คำตอบของคุณ</h3>
         {stagesOf(s.framework).filter((k) => s.mode !== 'stage' || k === s.stagePracticed).map((k) => (

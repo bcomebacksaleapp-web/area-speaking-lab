@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Feedback, PracticeMode, Scenario, Session, Stage } from '../types';
-import { emptyAnswers, emptySecs, stagesOf } from '../types';
+import type { Feedback, PlanKey, PracticeMode, Scenario, Session, Stage } from '../types';
+import { PLAN_KEYS, emptyAnswers, emptyPlan, emptySecs, stagesOf } from '../types';
 import { FRAMEWORKS, LEVELS, STAGE_META, catName } from '../data/meta';
 import { actions, useData } from '../lib/storage';
 import { caps, stopSpeaking, useRecorder } from '../lib/speech';
-import { combine, evaluate, wordsOf } from '../lib/coach';
+import { checkPlan, combine, evaluate, wordsOf } from '../lib/coach';
+import { PlanView } from '../components/PlanView';
 import { fmtTime } from '../lib/stats';
 import { FeedbackView } from '../components/FeedbackView';
 import { Card, LevelBadge, ListenButton } from '../components/ui';
@@ -18,6 +19,20 @@ interface Props {
   onNext: () => void; // another random question
 }
 
+/** which parts of the SCQR plan feed each AREA step */
+const STAGE_PLAN: Partial<Record<Stage, PlanKey[]>> = {
+  answer: ['question', 'solution'],
+  reason: ['complication'],
+  example: ['situation'],
+  action: ['solution'],
+};
+const PLAN_PLACEHOLDER: Record<PlanKey, string> = {
+  situation: 'เกิดอะไรขึ้น / บริบท เช่น งานล่าช้า 3 วัน (We are 3 days behind)',
+  complication: 'ปัญหาคืออะไร เช่น ฝนตกหนัก เทคอนกรีตไม่ได้ (heavy rain)',
+  question: 'ต้องตัดสินใจเรื่องอะไร เช่น จะเร่งงานให้ทันได้อย่างไร',
+  solution: 'จะแก้อย่างไร ขึ้นบรรทัดใหม่ทีละขั้น\n1. เพิ่มกะกลางคืน (night shift)\n2. ทำงานวันอาทิตย์\n3. รายงานความคืบหน้ารายวัน',
+};
+
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext }: Props) {
@@ -29,7 +44,8 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
   const [secs, setSecs] = useState<Record<Stage, number>>(emptySecs);
   const [audio, setAudio] = useState<Partial<Record<Stage, string>>>({});
   const [showSample, setShowSample] = useState(false);
-  const [phase, setPhase] = useState<'speak' | 'evaluating' | 'result'>('speak');
+  const [phase, setPhase] = useState<'plan' | 'speak' | 'evaluating' | 'result'>(mode === 'think' ? 'plan' : 'speak');
+  const [plan, setPlan] = useState(emptyPlan);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [sessionId] = useState(uid);
   const [startedAt] = useState(() => new Date().toISOString());
@@ -103,7 +119,8 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
     // small delay so a just-finished recognition chunk can land in state
     await new Promise((r) => setTimeout(r, 350));
     const final = answersRef.current;
-    const fb = await evaluate({ scenario: sc, answers: final, mode, stagePracticed: onlyStage, durationSec: totalSecsRef.current }, settings);
+    const base = await evaluate({ scenario: sc, answers: final, mode, stagePracticed: onlyStage, durationSec: totalSecsRef.current }, settings);
+    const fb: Feedback = mode === 'think' ? { ...base, plan: checkPlan(plan, final, stageList) } : base;
     const session: Session = {
       id: sessionId,
       framework: sc.framework,
@@ -115,6 +132,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
       mode,
       stagePracticed: mode === 'stage' ? onlyStage : undefined,
       answers: final,
+      plan: mode === 'think' ? plan : undefined,
       transcript: combine(final, stageList),
       durationSec: Math.round(totalSecsRef.current),
       score: fb.total,
@@ -129,7 +147,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
   const totalSecsRef = useRef(totalSecs); totalSecsRef.current = totalSecs;
 
   const exit = () => {
-    const dirty = phase === 'speak' && stageList.some((s) => answers[s].trim());
+    const dirty = (phase === 'speak' && stageList.some((s) => answers[s].trim())) || (phase === 'plan' && PLAN_KEYS.some((k) => plan[k].trim()));
     if (dirty && !window.confirm('ออกจากการฝึก? คำตอบที่ยังไม่ได้ประเมินจะหายไป')) return;
     if (rec.active) rec.stop();
     onExit();
@@ -149,6 +167,12 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
           <div className="muted xs">คำถาม</div>
           <div className="q-en">{sc.question}</div>
         </Card>
+        {mode === 'think' && (
+          <Card>
+            <h3 className="h3">แผนของคุณ (SCQR)</h3>
+            <PlanView plan={plan} />
+          </Card>
+        )}
         <Card>
           <h3 className="h3">คำตอบที่รวมเป็นหนึ่งเดียว</h3>
           {stageList.map((s) => (
@@ -171,6 +195,49 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
     );
   }
 
+  // ------------------------------------------------------------- planning screen (think-then-speak)
+  if (phase === 'plan') {
+    return (
+      <div className="page practice">
+        <header className="p-head">
+          <button className="btn ghost sm" onClick={exit}>← ออก</button>
+          <b>🧠 คิดก่อนพูด · ขั้น 1/2</b>
+          <LevelBadge level={sc.level} />
+        </header>
+        <Card className="q-card">
+          <div className="muted xs">{catName(sc.category).icon} {catName(sc.category).th} · {sc.topic}</div>
+          <div className="q-en">{sc.question}</div>
+          <div className="q-th">{sc.thai}</div>
+          <div className="row wrap">
+            <ListenButton text={sc.question} label="ฟังคำถาม" small />
+            {sc.vocab.map((v) => <span key={v} className="chip" title={thaiFor(v)}>{v}</span>)}
+          </div>
+        </Card>
+        <Card>
+          <h3 className="h3">วางแผนความคิดด้วย SCQR</h3>
+          <p className="muted xs">จดสั้นๆ เป็นภาษาไทยหรืออังกฤษก็ได้ แล้วค่อยพูดตอบเป็นภาษาอังกฤษด้วย AREA ในขั้นถัดไป (ถ้าจดคำสำคัญเป็นอังกฤษ — ศัพท์ ตัวเลข — ระบบจะเช็กให้ว่าพูดครอบคลุมแผนหรือไม่)</p>
+          {PLAN_KEYS.map((k) => (
+            <div key={k} className="plan-field" style={{ ['--c' as string]: STAGE_META[k].color }}>
+              <label htmlFor={`plan-${k}`}><span className="tag" style={{ background: STAGE_META[k].color }}>{STAGE_META[k].letter}</span> {STAGE_META[k].en} · {STAGE_META[k].th}</label>
+              <textarea
+                id={`plan-${k}`}
+                className="ans"
+                rows={k === 'solution' ? 4 : 2}
+                placeholder={PLAN_PLACEHOLDER[k]}
+                value={plan[k]}
+                onChange={(e) => setPlan((p) => ({ ...p, [k]: e.target.value }))}
+                spellCheck={false}
+              />
+            </div>
+          ))}
+        </Card>
+        <div className="actions-bar sticky">
+          <button className="btn primary" onClick={() => setPhase('speak')}>ไปขั้นพูด (AREA) →</button>
+        </div>
+      </div>
+    );
+  }
+
   if (phase === 'evaluating') {
     return <div className="page center"><div className="spinner" /><p>กำลังประเมินคำตอบ…</p></div>;
   }
@@ -185,7 +252,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
     <div className="page practice" style={{ ['--sc' as string]: meta.color }}>
       <header className="p-head">
         <button className="btn ghost sm" onClick={exit}>← ออก</button>
-        <b>{mode === 'timed' ? '⏱ ท้าทายจับเวลา' : mode === 'stage' ? 'ฝึกทีละส่วน' : `${fwName} ครบทุกส่วน`}</b>
+        <b>{mode === 'think' ? '🧠 คิดก่อนพูด · ขั้น 2/2' : mode === 'timed' ? '⏱ ท้าทายจับเวลา' : mode === 'stage' ? 'ฝึกทีละส่วน' : `${fwName} ครบทุกส่วน`}</b>
         <LevelBadge level={sc.level} />
       </header>
 
@@ -239,6 +306,21 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
           </div>
         )}
       </Card>
+
+      {mode === 'think' && (STAGE_PLAN[stage] ?? []).length > 0 && (
+        <Card className="plan-ref">
+          <div className="row between">
+            <span className="muted xs">💡 ดึงจากแผนของคุณ มาเรียบเรียงเป็นภาษาอังกฤษ</span>
+            <button className="linkbtn" onClick={() => { if (rec.active) rec.stop(); setPhase('plan'); }}>✏️ แก้แผน</button>
+          </div>
+          {(STAGE_PLAN[stage] ?? []).map((k) => (
+            <p key={k} className="combined-row" style={{ borderColor: STAGE_META[k].color }}>
+              <span className="tag" style={{ background: STAGE_META[k].color }}>{STAGE_META[k].letter}</span>
+              <span className="pre">{plan[k].trim() || <i className="muted">(ยังไม่ได้เขียน)</i>}</span>
+            </p>
+          ))}
+        </Card>
+      )}
 
       <Card className="mic-card">
         {!canTranscribe && (

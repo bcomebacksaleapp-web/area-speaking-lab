@@ -13,7 +13,21 @@ export const FRAMEWORK_STAGES: Record<Framework, Stage[]> = {
 export const stagesOf = (f: Framework | undefined): Stage[] => FRAMEWORK_STAGES[f ?? 'area'];
 export type Level = 1 | 2 | 3 | 4;
 export type CategoryId = 'site' | 'civil' | 'procurement' | 'pm' | 'meeting';
-export type PracticeMode = 'full' | 'stage' | 'timed';
+/** 'think' = plan with SCQR first, then speak the answer with AREA */
+export type PracticeMode = 'full' | 'stage' | 'timed' | 'think';
+
+export type PlanKey = 'situation' | 'complication' | 'question' | 'solution';
+export const PLAN_KEYS: PlanKey[] = ['situation', 'complication', 'question', 'solution'];
+export type Plan = Record<PlanKey, string>;
+export const emptyPlan = (): Plan => ({ situation: '', complication: '', question: '', solution: '' });
+
+export interface PlanCheck {
+  filled: number; // plan sections written (0-4)
+  steps: number; // steps found in the Resolution
+  coverage: number | null; // share of English plan keywords that were spoken; null if the plan has too few English words
+  missing: string[]; // plan keywords not spoken
+  notes: string[]; // Thai explanations
+}
 
 export interface Scenario {
   id: string;
@@ -51,6 +65,8 @@ export interface GrammarFix {
 
 export interface Feedback {
   source: 'local' | 'ai';
+  /** only for think-then-speak sessions */
+  plan?: PlanCheck;
   /** missing on feedback saved before SCQA existed */
   framework?: Framework;
   total: number;
@@ -77,6 +93,8 @@ export interface Session {
   mode: PracticeMode;
   stagePracticed?: Stage;
   answers: Record<Stage, string>;
+  /** SCQR plan written before speaking (mode 'think') */
+  plan?: Plan;
   transcript: string; // combined response
   durationSec: number;
   score: number;

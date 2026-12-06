@@ -37,7 +37,7 @@ export default function App() {
   };
   const fromDashboard = (m: PracticeMode | 'random') => {
     const mode: PracticeMode = m === 'random' ? 'full' : m;
-    const c = { ...config, mode, stage: mode === 'stage' ? pick(stagesOf(config.framework)) : config.stage };
+    const c = { ...config, framework: mode === 'think' ? ('area' as const) : config.framework, mode, stage: mode === 'stage' ? pick(stagesOf(config.framework)) : config.stage };
     setConfig(c);
     begin(randomScenario(c), mode, c.stage);
   };

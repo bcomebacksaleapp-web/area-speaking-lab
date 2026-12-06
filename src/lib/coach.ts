@@ -1,5 +1,5 @@
-import type { Feedback, GrammarFix, PracticeMode, Scenario, Settings, Stage } from '../types.ts';
-import { stagesOf } from '../types.ts';
+import type { Feedback, GrammarFix, Plan, PlanCheck, PracticeMode, Scenario, Settings, Stage } from '../types.ts';
+import { PLAN_KEYS, stagesOf } from '../types.ts';
 import { VOCAB } from '../data/vocab.ts';
 
 export interface EvalInput {
@@ -365,4 +365,43 @@ export function mergeAi(raw: unknown, local: Feedback): Feedback {
     notes: arr(r.notes, local.notes, isStr),
     suggested: isStr(r.suggested) && r.suggested.trim() ? r.suggested : local.suggested,
   };
+}
+
+// ---------------------------------------------------------------- think-then-speak: SCQR plan vs AREA speech
+const PLAN_TH: Record<(typeof PLAN_KEYS)[number], string> = { situation: 'S (Situation)', complication: 'C (Complication)', question: 'Q (Question)', solution: 'R (Resolution)' };
+const STOP = new Set(['that', 'this', 'with', 'have', 'will', 'from', 'they', 'there', 'their', 'been', 'were', 'what', 'when', 'which', 'would', 'could', 'should', 'about', 'into', 'than', 'then', 'also', 'your', 'them', 'some', 'more', 'very', 'just', 'only', 'because', 'however', 'first', 'finally', 'next']);
+const stem = (w: string) => w.slice(0, 5);
+const NUM_WORD: Record<string, string> = { '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '15': 'fifteen', '20': 'twenty', '30': 'thirty' };
+
+/**
+ * Compares the SCQR plan with what was actually said. Coverage is only measured on English words/numbers in the
+ * plan (a Thai plan cannot be matched against English speech), and is guidance, not part of the 100-point score.
+ */
+export function checkPlan(plan: Plan, answers: Record<Stage, string>, stages: Stage[] = stagesOf('area')): PlanCheck {
+  const filledKeys = PLAN_KEYS.filter((k) => plan[k].trim().length >= 4);
+  const filled = filledKeys.length;
+  const lines = plan.solution.split(/\n|(?:^|\s)\d+[.)]\s/).map((x) => x.trim()).filter((x) => x.length >= 3);
+  const seq = (plan.solution.match(/\b(first|second|third|then|next|finally|after that)\b/gi) ?? []).length;
+  const steps = Math.max(lines.length, seq);
+
+  const planWords = Array.from(new Set(PLAN_KEYS.flatMap((k) => wordsOf(plan[k].replace(/^\s*\d+[.)]\s*/gm, ''))).filter((w) => /^\d+$/.test(w) || (w.length >= 4 && !STOP.has(w)))));
+  const spoken = new Set(wordsOf(stages.map((s) => answers[s]).join(' ')).map(stem));
+  const spokenNums = new Set(wordsOf(stages.map((s) => answers[s]).join(' ')));
+  const hit = (w: string) => (/^\d+$/.test(w) ? spokenNums.has(w) || (NUM_WORD[w] !== undefined && spokenNums.has(NUM_WORD[w])) : spoken.has(stem(w)));
+  const coverage = planWords.length >= 4 ? planWords.filter(hit).length / planWords.length : null;
+  const missing = planWords.filter((w) => !hit(w)).slice(0, 6);
+
+  const notes: string[] = [];
+  if (filled < 4) notes.push(`แผนยังไม่ครบ (${filled}/4) — ยังไม่ได้เขียน: ${PLAN_KEYS.filter((k) => !filledKeys.includes(k)).map((k) => PLAN_TH[k]).join(', ')}`);
+  if (plan.solution.trim() && steps < 2) notes.push('Resolution ควรเป็นแผนหลายขั้น — ขึ้นบรรทัดใหม่ทีละข้อ หรือใช้ First / Then / Finally');
+  if (coverage !== null) {
+    const pct = Math.round(coverage * 100);
+    notes.push(coverage < 0.5
+      ? `คำพูดครอบคลุมแผนของคุณเพียง ${pct}% — ประเด็นที่ยังไม่ได้พูด: ${missing.join(', ')}`
+      : `คำพูดครอบคลุมแผนของคุณ ${pct}% — พูดตามที่คิดไว้ได้ดี${missing.length ? ` (ยังไม่ได้พูด: ${missing.join(', ')})` : ''}`);
+  } else if (filled > 0) {
+    notes.push('แผนที่เขียนเป็นภาษาไทย ระบบเทียบกับคำพูดอังกฤษอัตโนมัติไม่ได้ — ลองเขียนคำสำคัญเป็นภาษาอังกฤษ (ตัวเลข ชื่องาน ศัพท์) เพื่อให้ตรวจความครอบคลุมได้');
+  }
+  if (filled === 4 && steps >= 2) notes.unshift('วางแผน SCQR ครบทั้งสี่ส่วนและมี Resolution หลายขั้น — ดีมาก');
+  return { filled, steps, coverage, missing, notes };
 }

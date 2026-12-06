@@ -1,7 +1,7 @@
-import { localCoach, polish, findGrammar, mergeAi } from '../src/lib/coach.ts';
+import { localCoach, polish, findGrammar, mergeAi, checkPlan } from '../src/lib/coach.ts';
 import { SCENARIOS } from '../src/data/scenarios.ts';
 import { VOCAB } from '../src/data/vocab.ts';
-import { emptyAnswers } from '../src/types.ts';
+import { emptyAnswers, emptyPlan } from '../src/types.ts';
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { if (!c) { fails++; console.error('FAIL:', m); } else console.log('ok  :', m); };
@@ -54,6 +54,23 @@ const qa = SCENARIOS.find((x) => x.framework === 'scqa')!;
 const qaOne = localCoach({ scenario: qa, answers: { ...emptyAnswers(), ...qa.sample }, mode: 'full', durationSec: 30 });
 ok(qaOne.framework === 'scqa' && qaOne.evaluated[3] === 'finalAnswer' && qaOne.missing.length === 0, 'SCQA: concise answer is accepted as the final step');
 ok(new Set(SCENARIOS.map((x) => x.id)).size === SCENARIOS.length, 'scenario ids unique across all frameworks');
+
+// 3d. think-then-speak: SCQR plan vs spoken AREA answer
+const pm = SCENARIOS.find((x) => x.id === 'site-3')!;
+const spoken = { ...emptyAnswers(), ...pm.sample };
+const goodPlan = { situation: 'We are three days behind schedule', complication: 'heavy rain, could not pour concrete, lost four working days', question: 'How can we catch up?', solution: 'add a night shift\nwork on Sundays\nreport progress daily' };
+const pc = checkPlan(goodPlan, spoken);
+ok(pc.filled === 4 && pc.steps >= 3 && pc.coverage !== null && pc.coverage >= 0.5, `good English plan: filled ${pc.filled}, steps ${pc.steps}, coverage ${pc.coverage}`);
+const thaiPlan = checkPlan({ situation: 'งานล่าช้า 3 วัน', complication: 'ฝนตกหนัก', question: 'จะเร่งงานอย่างไร', solution: 'เพิ่มกะกลางคืน' }, spoken);
+ok(thaiPlan.coverage === null && thaiPlan.filled === 4 && thaiPlan.notes.some((n) => n.includes('ภาษาไทย')), 'Thai-only plan: coverage not faked, user told why');
+const offPlan = checkPlan({ ...goodPlan, solution: 'order cement, hire painters, repaint building' }, { ...emptyAnswers(), answer: 'Yes we can.', reason: 'Because it is fine.', example: 'Nothing special today.', action: 'We will wait.' });
+ok(offPlan.coverage !== null && offPlan.coverage < 0.5 && offPlan.notes.some((n) => n.includes('ยังไม่ได้พูด')), `speech ignoring the plan flagged (${offPlan.coverage})`);
+const emptyP = checkPlan(emptyPlan(), spoken);
+ok(emptyP.filled === 0 && emptyP.notes[0].includes('0/4'), 'empty plan flagged');
+ok(checkPlan({ ...goodPlan, solution: 'add night shift' }, spoken).notes.some((n) => n.includes('หลายขั้น')), 'single-line resolution flagged');
+
+const numPlan = checkPlan({ situation: '3 days behind schedule', complication: 'heavy rain stopped concrete', question: 'catch up how', solution: '1. night shift' + String.fromCharCode(10) + '2. Sunday work' }, { ...emptyAnswers(), answer: 'We are three days behind schedule.', reason: 'Heavy rain stopped the concrete work.', example: 'We will catch up.', action: 'A night shift and Sunday work.' });
+ok(numPlan.coverage === 1 && !numPlan.missing.includes('1'), `list markers ignored, "3" matches "three" (coverage ${numPlan.coverage}, missing ${numPlan.missing})`);
 
 // 4. AI merge falls back to local for bad fields
 const m = mergeAi({ scores: { structure: 20, grammar: 'x' }, suggested: 'Hello.' }, full);

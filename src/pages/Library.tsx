@@ -31,9 +31,9 @@ export function Library({ config, setConfig, onStart, onRandom }: Props) {
       <p className="muted">เลือกรูปแบบการฝึก แล้วเลือกสถานการณ์งานก่อสร้าง</p>
 
       <Card>
-        <FrameworkSwitch value={config.framework} onChange={(f) => set({ framework: f, stage: stagesOf(f)[0] })} />
+        <FrameworkSwitch value={config.framework} onChange={(f) => set({ framework: f, stage: stagesOf(f)[0], mode: f !== 'area' && config.mode === 'think' ? 'full' : config.mode })} />
         <div className="seg mt" role="tablist" aria-label="รูปแบบการฝึก">
-          {([['full', `${FRAMEWORKS[config.framework].name} ครบ`], ['stage', 'ทีละส่วน'], ['timed', '⏱ จับเวลา']] as const).map(([m, label]) => (
+          {([['full', `${FRAMEWORKS[config.framework].name} ครบ`], ['stage', 'ทีละส่วน'], ['timed', '⏱ จับเวลา'], ...(config.framework === 'area' ? [['think', '🧠 คิดก่อนพูด']] : [])] as [PracticeMode, string][]).map(([m, label]) => (
             <button key={m} role="tab" aria-selected={config.mode === m} className={config.mode === m ? 'on' : ''} onClick={() => set({ mode: m })}>{label}</button>
           ))}
         </div>
@@ -46,6 +46,7 @@ export function Library({ config, setConfig, onStart, onRandom }: Props) {
             ))}
           </div>
         )}
+        {config.mode === 'think' && <p className="muted xs">ขั้น 1: วางแผนด้วย SCQR (จดไทยหรืออังกฤษได้) → ขั้น 2: พูดตอบเป็นอังกฤษด้วย AREA แล้วระบบเช็กว่าพูดครอบคลุมแผนหรือไม่</p>}
         {config.mode === 'timed' && <p className="muted xs">เวลาต่อส่วน: Lv.1 = 20 วิ · Lv.2 = 30 วิ · Lv.3 = 45 วิ · Lv.4 = 60 วิ</p>}
 
         <div className="filters">

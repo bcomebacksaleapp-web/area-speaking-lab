@@ -18,6 +18,16 @@ background, a "but/however" problem, a real question, and either a direct answer
 (SCQR — a one-line answer is flagged as incomplete). Sessions store their framework; sessions saved before SCQA
 existed with the old 4-step mode are treated as SCQR/AREA by their step names.
 
+### Think first, then speak (🧠 คิดก่อนพูด)
+
+SCQR to *think*, AREA to *phrase* — available when the AREA framework is selected (dashboard button or scenario page).
+Step 1: write a short SCQR plan (Thai or English; Resolution as ordered steps). Step 2: speak the English answer step by
+step with AREA; each AREA step shows the plan notes that feed it (Answer ← Question/Resolution, Reason ← Complication,
+Example ← Situation, Action ← Resolution). The result screen adds a plan check: sections filled, whether the Resolution
+has several steps, and what share of the plan's English keywords/numbers you actually said (digits match number words,
+e.g. 3 ↔ "three"). A Thai-only plan cannot be matched against English speech, so no coverage is claimed. The plan check is
+guidance and not part of the 100-point score. Plans are saved with the session and shown in the review screen.
+
 ## Run
 
 ```bash

@@ -37,6 +37,7 @@ export function Dashboard({ framework, onFramework, onStart, onReview, onGoLibra
         <div className="cta-row">
           <button className="btn" onClick={() => onStart('timed')}>⏱ ท้าทายจับเวลา</button>
           <button className="btn" onClick={() => onStart('stage')}>🎯 ฝึกทีละส่วน</button>
+          <button className="btn" onClick={() => onStart('think')}>🧠 คิดก่อนพูด</button>
           <button className="btn" onClick={onGoLibrary}>🏗️ เลือกสถานการณ์</button>
         </div>
       </div>

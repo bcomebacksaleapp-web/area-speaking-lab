@@ -56,7 +56,7 @@ button.card { width: 100%; text-align: left; display: block; }
 .hero h1 { font-size: 26px; letter-spacing: -.3px; }
 .hero p { color: var(--mute); margin-top: 2px; font-size: 14px; }
 .cta { display: flex; flex-direction: column; gap: 8px; }
-.cta-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cta-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .cta-row .btn { padding: 0 6px; font-size: 13.5px; min-height: 48px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--rad); padding: 12px; display: flex; gap: 10px; align-items: center; }
@@ -98,6 +98,11 @@ button.card { width: 100%; text-align: left; display: block; }
 .seg button { flex: 1; min-height: 42px; border: 0; background: none; border-radius: 10px; font-weight: 600; color: var(--mute); }
 .seg button.on { background: #fff; color: var(--a1); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .seg.sm button { min-height: 36px; font-size: 13px; }
+.seg button { padding: 0 4px; font-size: 13.5px; }
+.pre { white-space: pre-wrap; }
+.plan-field { margin: 12px 0; } .plan-field label { display: flex; gap: 6px; align-items: center; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.plan-ref { background: #f0f9ff; border-color: #bae6fd; }
+.fb-sec.plan { background: #f0f9ff; border-radius: 12px; padding: 10px; }
 .seg.mt { margin-top: 10px; }
 .fw .seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
 .fw .seg button b { font-size: 16px; } .fw .seg button small { font-weight: 500; font-size: 11px; }

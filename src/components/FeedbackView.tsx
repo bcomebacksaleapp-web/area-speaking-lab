@@ -29,6 +29,13 @@ export function FeedbackView({ fb }: { fb: Feedback }) {
         </div>
       </div>
 
+      {fb.plan && (
+        <section className="fb-sec plan">
+          <h4>ตรวจแผน SCQR ↔ คำพูด{fb.plan.coverage !== null ? ` · ครอบคลุม ${Math.round(fb.plan.coverage * 100)}%` : ''}</h4>
+          <ul>{fb.plan.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+        </section>
+      )}
+
       {fb.missing.length > 0 && (
         <section className="fb-sec warn">
           <h4>ส่วน {fwName} ที่ยังขาด</h4>
