@@ -3,6 +3,8 @@ import { actions, useData } from '../lib/storage';
 import { caps, micErrorMessage } from '../lib/speech';
 import { Card } from '../components/ui';
 import { applyUpdate, checkForUpdate } from '../lib/update';
+import { parseFirebaseConfig, pushAllNow, saveConfig, signIn, signOutNow, syncConfigured, useSyncStatus } from '../lib/sync';
+import { fmtDateTime } from '../lib/stats';
 
 export function Settings() {
   const { settings, sessions, favorites } = useData();
@@ -10,6 +12,9 @@ export function Settings() {
   const [mic, setMic] = useState('');
   const [aiTest, setAiTest] = useState('');
   const [ver, setVer] = useState('');
+  const sync = useSyncStatus();
+  const [cfgText, setCfgText] = useState('');
+  const [cfgMsg, setCfgMsg] = useState('');
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -113,6 +118,66 @@ export function Settings() {
         <hr />
         <button className="btn danger" onClick={() => { if (window.confirm('ลบข้อมูลทั้งหมด (ประวัติ คำโปรด การตั้งค่า)? ไม่สามารถกู้คืนได้ — แนะนำให้สำรองก่อน')) { actions.reset(); setMsg({ ok: true, text: 'ลบข้อมูลทั้งหมดแล้ว' }); } }}>ลบข้อมูลทั้งหมด</button>
       </Card>
+      <Card>
+        <h3 className="h3">ซิงก์ข้อมูลหลายเครื่อง (ไม่บังคับ)</h3>
+        <p className="muted xs">ใช้บัญชี Google เดียวกันเพื่อให้ประวัติการฝึกและคำโปรดตรงกันระหว่างคอมและ iPhone (ใช้ Firebase Firestore แผนฟรี) การตั้งค่าเสียงและ AI ไม่ซิงก์ — แต่ละเครื่องตั้งเอง ไม่ซิงก์ไฟล์เสียง</p>
+        {!syncConfigured() ? (
+          <>
+            <details>
+              <summary className="linkbtn">วิธีตั้งค่า Firebase (ทำครั้งเดียว)</summary>
+              <ol className="steps xs">
+                <li>สร้างโปรเจกต์ที่ console.firebase.google.com → เพิ่มแอปเว็บ <code>&lt;/&gt;</code></li>
+                <li>Firestore Database → สร้างฐานข้อมูลชื่อ <code>(default)</code> โหมด Production</li>
+                <li>Authentication → Sign-in method → เปิด Google; Settings → Authorized domains → เพิ่ม <code>bcomebacksaleapp-web.github.io</code></li>
+                <li>Firestore → Rules → วางโค้ดด้านล่าง (แก้อีเมลเป็นของคุณ) แล้วกด Publish</li>
+                <li>Project settings → Your apps → คัดลอก <b>firebaseConfig</b> มาวางในช่องด้านล่าง (ห้ามใช้ไฟล์ Service account)</li>
+              </ol>
+              <pre className="code">{`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email == "YOU@gmail.com";
+    }
+  }
+}`}</pre>
+            </details>
+            <label className="field"><span>วาง firebaseConfig</span>
+              <textarea className="ans" rows={4} value={cfgText} onChange={(e) => setCfgText(e.target.value)} placeholder={'{ apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }'} spellCheck={false} />
+            </label>
+            <button className="btn primary" onClick={() => {
+              const r = parseFirebaseConfig(cfgText);
+              if (!r.ok) { setCfgMsg(r.error); return; }
+              saveConfig(r.cfg);
+              window.location.reload();
+            }}>บันทึกและเปิดใช้ซิงก์</button>
+            {cfgMsg && <p className="xs errm" role="alert">{cfgMsg}</p>}
+            <p className="muted xs">ค่านี้เก็บในเครื่องนี้ ต้องวางบนทุกเครื่องที่ต้องการซิงก์</p>
+          </>
+        ) : (
+          <>
+            <p className="xs" role="status">
+              {sync.state === 'out' && '🔒 ยังไม่ได้ล็อกอิน'}
+              {sync.state === 'busy' && `⏳ กำลังซิงก์… (${sync.email ?? ''}${sync.pending ? ` · รอส่ง ${sync.pending}` : ''})`}
+              {sync.state === 'ok' && `✅ ซิงก์แล้ว · ${sync.email ?? ''}${sync.lastOk ? ` · ล่าสุด ${fmtDateTime(sync.lastOk)}` : ''}`}
+              {sync.state === 'error' && `❌ ${sync.message ?? 'ซิงก์ไม่สำเร็จ'}`}
+            </p>
+            {sync.state === 'error' && sync.email && <p className="muted xs">บัญชี: {sync.email}</p>}
+            <div className="row wrap">
+              {sync.email ? (
+                <>
+                  <button className="btn" onClick={pushAllNow}>⬆ ส่งทั้งหมดตอนนี้</button>
+                  <button className="btn" onClick={() => signOutNow()}>ออกจากระบบ</button>
+                </>
+              ) : (
+                <button className="btn primary" onClick={() => signIn()}>เข้าสู่ระบบด้วย Google</button>
+              )}
+            </div>
+            <button className="linkbtn" onClick={() => { if (window.confirm('ปิดการซิงก์บนเครื่องนี้? ข้อมูลในเครื่องและบน cloud ยังอยู่')) { saveConfig(null); window.location.reload(); } }}>ปิดการซิงก์บนเครื่องนี้</button>
+          </>
+        )}
+      </Card>
+
       <Card>
         <h3 className="h3">เวอร์ชันแอป</h3>
         <p className="xs">เวอร์ชัน {__APP_VERSION__}</p>

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AppData, Session, Settings } from '../types';
+import { mergeRemote } from './merge';
 
 const KEY = 'area-speaking-lab/v1';
 
@@ -36,6 +37,8 @@ export function normalize(x: unknown): AppData | null {
     version: 1,
     sessions,
     favorites: Array.isArray(o.favorites) ? o.favorites.filter((f) => typeof f === 'string') : [],
+    favoritesAt: typeof o.favoritesAt === 'string' ? o.favoritesAt : undefined,
+    deleted: o.deleted && typeof o.deleted === 'object' ? (o.deleted as Record<string, string>) : {},
     settings: { ...defaultSettings, ...(o.settings ?? {}) },
   };
 }
@@ -62,17 +65,34 @@ export const useData = (): AppData =>
     () => state,
   );
 
+/** for the cloud sync module */
+export const getState = () => state;
+export const subscribeStore = (cb: () => void) => {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+};
+const now = () => new Date().toISOString();
+
 export const actions = {
   saveSession(s: Session) {
     const rest = state.sessions.filter((x) => x.id !== s.id);
-    commit({ ...state, sessions: [s, ...rest] });
+    const deleted = { ...state.deleted };
+    delete deleted[s.id]; // re-saving a session (retry) undoes an earlier deletion of the same id
+    commit({ ...state, sessions: [{ ...s, updatedAt: now() }, ...rest], deleted });
   },
   deleteSession(id: string) {
-    commit({ ...state, sessions: state.sessions.filter((s) => s.id !== id) });
+    commit({ ...state, sessions: state.sessions.filter((s) => s.id !== id), deleted: { ...state.deleted, [id]: now() } });
   },
   toggleFavorite(word: string) {
     const has = state.favorites.includes(word);
-    commit({ ...state, favorites: has ? state.favorites.filter((w) => w !== word) : [...state.favorites, word] });
+    commit({ ...state, favorites: has ? state.favorites.filter((w) => w !== word) : [...state.favorites, word], favoritesAt: now() });
+  },
+  /** apply data that came from the cloud (does not touch updatedAt, so it is not pushed back) */
+  applyRemote(sessions: Session[], deletes: { id: string; at: string }[], fav?: { list: string[]; at: string }) {
+    const m = mergeRemote({ sessions: state.sessions, deleted: state.deleted ?? {} }, { sessions, deletes });
+    const favNewer = fav && (state.favoritesAt ?? '') < fav.at;
+    if (!m.changed && !favNewer) return;
+    commit({ ...state, sessions: m.sessions, deleted: m.deleted, ...(favNewer ? { favorites: fav!.list, favoritesAt: fav!.at } : {}) });
   },
   setSettings(p: Partial<Settings>) {
     commit({ ...state, settings: { ...state.settings, ...p } });
@@ -91,15 +111,20 @@ export const actions = {
     const data = normalize(parsed);
     if (!data) return { ok: false, added: 0, error: 'โครงสร้างข้อมูลไม่ถูกต้อง (ไม่พบรายการ sessions)' };
     if (mode === 'replace') {
-      commit(data);
+      const t = now();
+      commit({ ...data, sessions: data.sessions.map((s) => ({ ...s, updatedAt: t })), favoritesAt: t, deleted: {} });
       return { ok: true, added: data.sessions.length };
     }
     const ids = new Set(state.sessions.map((s) => s.id));
-    const fresh = data.sessions.filter((s) => !ids.has(s.id));
+    const fresh = data.sessions.filter((s) => !ids.has(s.id)).map((s) => ({ ...s, updatedAt: now() }));
+    const deleted = { ...state.deleted };
+    fresh.forEach((s) => delete deleted[s.id]); // importing a backup restores sessions deleted earlier
     commit({
       ...state,
       sessions: [...state.sessions, ...fresh].sort((a, b) => b.date.localeCompare(a.date)),
       favorites: Array.from(new Set([...state.favorites, ...data.favorites])),
+      favoritesAt: now(),
+      deleted,
     });
     return { ok: true, added: fresh.length };
   },

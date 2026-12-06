@@ -90,6 +90,22 @@ Response (all fields optional; invalid or missing ones fall back to the local re
 The endpoint needs CORS enabled for the app's origin. On any failure the app falls back to local
 feedback and says so.
 
+## Cloud sync (optional, off by default)
+
+Settings → ซิงก์ข้อมูลหลายเครื่อง. Sessions and favourites sync between devices signed in with the same Google account via
+Firebase Auth + Firestore (free Spark plan). Settings (voice, AI endpoint) and audio never sync. Firebase is lazy-loaded, so it costs
+nothing when off. Setup (once): create a Firebase project + web app, create Firestore `(default)`, enable Google sign-in, add the
+site domain under Authorized domains, publish owner-only Rules (the Settings screen shows the snippet), then paste the web
+`firebaseConfig` in Settings on every device (or set it in `src/firebaseConfig.ts`). Never use a service-account JSON.
+Layout: `users/{uid}/sessions/{id}` and `users/{uid}/meta/favorites`. Merge = newest `updatedAt` per session wins;
+deletions travel as tombstones (`src/lib/merge.ts`, unit-tested). Status: merge/planning logic and config parsing are tested;
+**the live Firebase connection and Google sign-in (especially from the iPhone Home-Screen app) are untested** until a project is configured.
+
+## Oxford Learner's Dictionaries
+
+Each vocabulary card has a "📚 Oxford ↗" link that opens that word on oxfordlearnersdictionaries.com in a new tab. No Oxford
+content is copied or stored in the app (their content/ToS; no API key needed).
+
 ## Data
 
 All data lives in `localStorage` (`area-speaking-lab/v1`): sessions (date, question, the four answers,

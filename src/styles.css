@@ -186,6 +186,10 @@ select, .search, .field input, .ans, input[type=url] { width: 100%; min-height: 
 .caps { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13.5px; display: flex; flex-direction: column; gap: 3px; }
 .okm { color: var(--e); } .errm { color: var(--bad); }
 hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.steps { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.code { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px; font-size: 12px; overflow-x: auto; margin: 6px 0; }
+code { background: #f1f5f9; padding: 0 4px; border-radius: 4px; font-size: 12.5px; }
+details summary { cursor: pointer; }
 .update-banner { position: fixed; z-index: 40; top: calc(var(--sat) + 8px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); background: var(--navy); color: #fff; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.35); }
 .update-banner span { flex: 1; font-size: 14px; }
 .update-banner .btn { min-height: 38px; font-size: 14px; }

@@ -1,15 +1,16 @@
 {
   "name": "area-speaking-lab",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "test": "node --experimental-strip-types scripts/coach.test.ts"
+    "test": "node --experimental-strip-types scripts/coach.test.ts && node --experimental-strip-types scripts/merge.test.ts"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

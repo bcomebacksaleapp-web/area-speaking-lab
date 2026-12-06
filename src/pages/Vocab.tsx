@@ -5,6 +5,9 @@ import { actions, useData } from '../lib/storage';
 import type { CategoryId } from '../types';
 import { ListenButton } from '../components/ui';
 
+/** Opens the word on Oxford Learner's Dictionaries (their site, their content: nothing is copied into this app). */
+const oxfordUrl = (en: string) => `https://www.oxfordlearnersdictionaries.com/search/english/?q=${encodeURIComponent(en.replace(/\s*\(.*\)/, ''))}`;
+
 export function Vocab() {
   const { favorites } = useData();
   const [q, setQ] = useState('');
@@ -41,7 +44,11 @@ export function Vocab() {
               <div className="v-ex">“{v.example}”</div>
               <div className="row between">
                 <span className="chip">{catName(v.cat).icon} {catName(v.cat).th}</span>
-                <span className="row"><ListenButton text={v.en} label="คำ" small /><ListenButton text={v.example} label="ประโยค" small /></span>
+                <span className="row">
+                  <ListenButton text={v.en} label="คำ" small />
+                  <ListenButton text={v.example} label="ประโยค" small />
+                  <a className="btn ghost sm" href={oxfordUrl(v.en)} target="_blank" rel="noopener noreferrer" aria-label={`ดู ${v.en} ใน Oxford Learner's Dictionaries (เปิดเว็บภายนอก)`}>📚 Oxford ↗</a>
+                </span>
               </div>
             </li>
           );

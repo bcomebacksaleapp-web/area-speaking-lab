@@ -95,6 +95,8 @@ export interface Session {
   answers: Record<Stage, string>;
   /** SCQR plan written before speaking (mode 'think') */
   plan?: Plan;
+  /** last change (ISO); used to merge devices. Missing on old sessions = `date`. */
+  updatedAt?: string;
   transcript: string; // combined response
   durationSec: number;
   score: number;
@@ -115,6 +117,10 @@ export interface AppData {
   version: 1;
   sessions: Session[];
   favorites: string[];
+  /** when favorites last changed (ISO), for cloud sync */
+  favoritesAt?: string;
+  /** sessions deleted on this device (id -> ISO), so a deletion also reaches other devices */
+  deleted?: Record<string, string>;
   settings: Settings;
 }
 
