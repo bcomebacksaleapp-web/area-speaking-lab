@@ -198,13 +198,14 @@ export const THAI_STYLES: Record<string, { th: string; pitch: number; rate: numb
   excited: { th: 'ตื่นเต้น กระตือรือร้น', pitch: 1.2, rate: 1.25 },
   calm: { th: 'สบายๆ นุ่มนวล', pitch: 0.9, rate: 0.85 },
   serious: { th: 'จริงจัง ทุ้มนิ่ง', pitch: 0.65, rate: 0.9 },
+  deep: { th: 'ทุ้มต่ำ (เลียนเสียงผู้ชาย — เสียงสังเคราะห์ อาจฟังแปลก)', pitch: 0.4, rate: 0.95 },
 };
 export const thaiVoices = () => (caps.tts ? window.speechSynthesis.getVoices().filter((x) => x.lang.replace('_', '-').toLowerCase().startsWith('th')) : []);
 
 export function pickThaiVoice(preferred = ''): { voice?: SpeechSynthesisVoice; male: boolean } {
   if (!caps.tts) return { male: false };
   const th = thaiVoices();
-  const chosen = preferred && th.find((x) => x.name === preferred);
+  const chosen = preferred && th.find((x) => x.voiceURI === preferred || x.name === preferred);
   if (chosen) return { voice: chosen, male: MALE_TH.test(chosen.name) && !FEMALE_TH.test(chosen.name) };
   const male = th.find((x) => MALE_TH.test(x.name) && !FEMALE_TH.test(x.name));
   if (male) return { voice: male, male: true };

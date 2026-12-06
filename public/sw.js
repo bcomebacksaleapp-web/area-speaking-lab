@@ -1,5 +1,5 @@
 // Network-first with cache fallback. Bump VERSION on every release.
-const VERSION = 'area-lab-v10';
+const VERSION = 'area-lab-v11';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -88,7 +88,7 @@ export function Settings() {
         <label className="field"><span>เสียงไทย</span>
           <select value={settings.thaiVoice} onChange={(e) => actions.setSettings({ thaiVoice: e.target.value })}>
             <option value="">อัตโนมัติ (เลือกเสียงผู้ชายก่อน)</option>
-            {thaiVoices().map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+            {thaiVoices().map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}{v.localService ? '' : ' (ออนไลน์)'}</option>)}
           </select>
         </label>
         <button className="btn" onClick={() => { const t = pickThaiVoice(settings.thaiVoice); setThaiVoice(!t.voice ? 'เครื่องนี้ไม่มีเสียงภาษาไทย — ติดตั้งภาษาไทยในระบบ (Windows: การตั้งค่า › เวลาและภาษา › เสียงพูด)' : t.male ? `ใช้เสียงผู้ชาย: ${t.voice.name}` : `ไม่พบเสียงผู้ชายไทยในเครื่องนี้ จึงใช้เสียง ${t.voice.name} แทน (iPhone มีเสียงไทยผู้หญิงเท่านั้น; Edge บน Windows มี “Niwat” เป็นเสียงผู้ชาย)`); speak('สวัสดีครับ วันนี้เรามาฝึกพูดภาษาอังกฤษกัน', 1, 'th-TH', undefined, { style: settings.thaiStyle, voice: settings.thaiVoice }); }}>🔊 ทดสอบเสียงไทย</button>
