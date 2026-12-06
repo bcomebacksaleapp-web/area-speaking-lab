@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "AREA Lab – ฝึกพูดสั้น",
+  "version": "0.1.0",
+  "description": "ป๊อปอัปฝึกพูดอังกฤษงานก่อสร้างแบบสั้น ด้วยกรอบ AREA (Answer, Reason, Example, Action)",
+  "action": {
+    "default_title": "AREA Lab",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+  },
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "permissions": ["storage"],
+  "minimum_chrome_version": "110"
+}
