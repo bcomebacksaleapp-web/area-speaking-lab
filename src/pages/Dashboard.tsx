@@ -1,18 +1,21 @@
 import { useData } from '../lib/storage';
 import { fmtDateTime, lastDays, summary } from '../lib/stats';
 import { BarChart, LineChart } from '../components/charts';
-import { Card, Empty, LevelBadge } from '../components/ui';
-import { catName } from '../data/meta';
-import type { PracticeMode } from '../types';
+import { Card, Empty, FrameworkSwitch, LevelBadge } from '../components/ui';
+import { FRAMEWORKS, STAGE_META, catName } from '../data/meta';
+import type { Framework, PracticeMode } from '../types';
+import { stagesOf } from '../types';
 
 interface Props {
+  framework: Framework;
+  onFramework: (f: Framework) => void;
   onStart: (mode: PracticeMode | 'random') => void;
   onReview: (id: string) => void;
   onGoLibrary: () => void;
   onGoProgress: () => void;
 }
 
-export function Dashboard({ onStart, onReview, onGoLibrary, onGoProgress }: Props) {
+export function Dashboard({ framework, onFramework, onStart, onReview, onGoLibrary, onGoProgress }: Props) {
   const { sessions } = useData();
   const st = summary(sessions);
   const trend = [...sessions].reverse().slice(-10);
@@ -23,12 +26,14 @@ export function Dashboard({ onStart, onReview, onGoLibrary, onGoProgress }: Prop
       <header className="hero">
         <div>
           <h1>AREA Speaking Lab</h1>
-          <p>ฝึกพูดอังกฤษงานก่อสร้าง ด้วย <b className="c-a1">A</b>nswer · <b className="c-r">R</b>eason · <b className="c-e">E</b>xample · <b className="c-a2">A</b>ction</p>
+          <p>ฝึกพูดอังกฤษงานก่อสร้าง ด้วย {stagesOf(framework).map((s, i) => (<span key={s}>{i > 0 && ' · '}<b style={{ color: STAGE_META[s].color }}>{STAGE_META[s].letter}</b>{STAGE_META[s].en.slice(1)}</span>))}</p>
         </div>
       </header>
 
+      <FrameworkSwitch value={framework} onChange={onFramework} />
+
       <div className="cta">
-        <button className="btn primary big" onClick={() => onStart('random')}>🎲 สุ่มคำถาม · ฝึก AREA ครบ</button>
+        <button className="btn primary big" onClick={() => onStart('random')}>🎲 สุ่มคำถาม · ฝึก {FRAMEWORKS[framework].name} ครบ</button>
         <div className="cta-row">
           <button className="btn" onClick={() => onStart('timed')}>⏱ ท้าทายจับเวลา</button>
           <button className="btn" onClick={() => onStart('stage')}>🎯 ฝึกทีละส่วน</button>
@@ -41,7 +46,7 @@ export function Dashboard({ onStart, onReview, onGoLibrary, onGoProgress }: Prop
         <Stat icon="⏲️" label="เวลาพูดรวม" value={st.minutes < 10 ? st.minutes.toFixed(1) : String(Math.round(st.minutes))} unit="นาที" />
         <Stat icon="🔥" label="ฝึกต่อเนื่อง" value={String(st.streak)} unit="วัน" />
         <Stat icon="⭐" label="คะแนนเฉลี่ย" value={st.n ? String(Math.round(st.avg)) : '–'} unit="/100" />
-        <Stat icon="✅" label="AREA ครบ" value={st.n ? String(Math.round(st.comp)) : '–'} unit="%" wide />
+        <Stat icon="✅" label="โครงสร้างครบ" value={st.n ? String(Math.round(st.comp)) : '–'} unit="%" wide />
       </section>
 
       <div className="grid2">

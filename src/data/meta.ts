@@ -1,4 +1,9 @@
-import type { CategoryId, Level, Stage } from '../types';
+import type { CategoryId, Framework, Level, Stage } from '../types';
+
+export const FRAMEWORKS: Record<Framework, { name: string; th: string; words: string[]; desc: string }> = {
+  area: { name: 'AREA', th: 'AREA', words: ['Answer', 'Reason', 'Example', 'Action'], desc: 'ตอบสั้น กระชับ ตรงประเด็น — เหมาะกับตอบคำถามหัวหน้าหรือในที่ประชุม' },
+  scqr: { name: 'SCQR', th: 'SCQR', words: ['Situation', 'Complication', 'Question', 'Answer'], desc: 'เล่าเป็นเรื่อง: บริบท → ปัญหา → คำถามสำคัญ → ทางออก — เหมาะกับรายงานปัญหาและเสนอแนวทาง' },
+};
 
 export const CATEGORIES: { id: CategoryId; th: string; en: string; icon: string }[] = [
   { id: 'site', th: 'บริหารหน้างาน', en: 'Site Management', icon: '🏗️' },
@@ -39,5 +44,25 @@ export const STAGE_META: Record<
     letter: 'A', en: 'Action', th: 'ขั้นตอนต่อไป', color: 'var(--a2)',
     hint: 'บอกสิ่งที่จะทำต่อ ใช้ We will… / The next step is…',
     starters: ['We will…', 'The next step is to…', 'I will report…'],
+  },
+  situation: {
+    letter: 'S', en: 'Situation', th: 'บริบท / สถานการณ์', color: '#0891b2',
+    hint: 'เล่าบริบทหรือข้อเท็จจริงปัจจุบันที่ทุกคนเห็นตรงกัน เช่น Currently we are…',
+    starters: ['Currently, we are…', 'At the moment, …', 'Last week, we…'],
+  },
+  complication: {
+    letter: 'C', en: 'Complication', th: 'ปัญหา / สิ่งที่เปลี่ยนไป', color: '#e11d48',
+    hint: 'บอกปัญหาหรือสิ่งที่เปลี่ยนไป ใช้ But… / However… / Unfortunately…',
+    starters: ['However, …', 'But there is a problem…', 'Unfortunately, …'],
+  },
+  question: {
+    letter: 'Q', en: 'Question', th: 'คำถามสำคัญ', color: '#d97706',
+    hint: 'ตั้งคำถามหลักที่ต้องหาคำตอบ เช่น So how can we…? / What should we do?',
+    starters: ['So, how can we…?', 'What should we do…?', 'The question is whether…'],
+  },
+  solution: {
+    letter: 'A', en: 'Answer', th: 'คำตอบ / ทางออก', color: '#16a34a',
+    hint: 'ตอบคำถามด้วยข้อเสนอที่ชัดเจน ใช้ I recommend… / We will…',
+    starters: ['I recommend that we…', 'We will…', 'My proposal is to…'],
   },
 };

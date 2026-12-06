@@ -1,19 +1,27 @@
-export type Stage = 'answer' | 'reason' | 'example' | 'action';
-export const STAGES: Stage[] = ['answer', 'reason', 'example', 'action'];
+export type Framework = 'area' | 'scqr';
+/** AREA: answer/reason/example/action. SCQR: situation/complication/question/solution (the final "Answer"). */
+export type Stage = 'answer' | 'reason' | 'example' | 'action' | 'situation' | 'complication' | 'question' | 'solution';
+export const FRAMEWORK_STAGES: Record<Framework, Stage[]> = {
+  area: ['answer', 'reason', 'example', 'action'],
+  scqr: ['situation', 'complication', 'question', 'solution'],
+};
+export const stagesOf = (f: Framework | undefined): Stage[] => FRAMEWORK_STAGES[f ?? 'area'];
+export const frameworkOfStage = (s: Stage): Framework => (FRAMEWORK_STAGES.scqr.includes(s) ? 'scqr' : 'area');
 export type Level = 1 | 2 | 3 | 4;
 export type CategoryId = 'site' | 'civil' | 'procurement' | 'pm' | 'meeting';
 export type PracticeMode = 'full' | 'stage' | 'timed';
 
 export interface Scenario {
   id: string;
+  framework: Framework;
   category: CategoryId;
   topic: string;
   level: Level;
   question: string;
   thai: string;
   vocab: string[];
-  /** AREA practice sequence: sample answer for each stage */
-  sample: Record<Stage, string>;
+  /** sample answer for each stage of this scenario's framework */
+  sample: Partial<Record<Stage, string>>;
 }
 
 export interface VocabItem {
@@ -58,6 +66,8 @@ export interface Session {
   question: string;
   level: Level;
   category: CategoryId;
+  /** missing on sessions saved before SCQR existed (= 'area') */
+  framework?: Framework;
   mode: PracticeMode;
   stagePracticed?: Stage;
   answers: Record<Stage, string>;
@@ -84,4 +94,5 @@ export interface AppData {
   settings: Settings;
 }
 
-export const emptyAnswers = (): Record<Stage, string> => ({ answer: '', reason: '', example: '', action: '' });
+export const emptyAnswers = (): Record<Stage, string> => ({ answer: '', reason: '', example: '', action: '', situation: '', complication: '', question: '', solution: '' });
+export const emptySecs = (): Record<Stage, number> => ({ answer: 0, reason: 0, example: 0, action: 0, situation: 0, complication: 0, question: 0, solution: 0 });

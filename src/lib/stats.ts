@@ -1,5 +1,5 @@
 import type { Session, Stage } from '../types';
-import { STAGES } from '../types';
+import { stagesOf } from '../types';
 import { stageDone } from './coach';
 
 export const dayKey = (d: Date | string) => {
@@ -21,7 +21,7 @@ export function streak(sessions: Session[], today = new Date()): number {
 }
 
 export function completion(s: Session): number {
-  const stages: Stage[] = s.mode === 'stage' && s.stagePracticed ? [s.stagePracticed] : STAGES;
+  const stages: Stage[] = s.mode === 'stage' && s.stagePracticed ? [s.stagePracticed] : stagesOf(s.framework);
   const done = stages.filter((st) => stageDone(st, s.answers[st])).length;
   return done / stages.length;
 }

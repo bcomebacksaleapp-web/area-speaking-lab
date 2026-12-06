@@ -1,12 +1,13 @@
 import type { CategoryId, Level, Scenario } from '../types';
+import { SCQR_SCENARIOS } from './scqr.ts';
 
 const s = (
   id: string, category: CategoryId, topic: string, level: Level,
   question: string, thai: string, vocab: string[],
   a: [string, string, string, string],
-): Scenario => ({ id, category, topic, level, question, thai, vocab, sample: { answer: a[0], reason: a[1], example: a[2], action: a[3] } });
+): Scenario => ({ id, framework: 'area', category, topic, level, question, thai, vocab, sample: { answer: a[0], reason: a[1], example: a[2], action: a[3] } });
 
-export const SCENARIOS: Scenario[] = [
+export const AREA_SCENARIOS: Scenario[] = [
   // ---------- A. Site Management ----------
   s('site-1', 'site', 'Daily progress reports', 1, 'How is the work going today?', 'วันนี้งานเป็นอย่างไรบ้าง',
     ['progress', 'on schedule', 'completed', 'crew'],
@@ -125,3 +126,5 @@ export const SCENARIOS: Scenario[] = [
     ['harness', 'work at height', 'scaffold', 'permit'],
     ['Yes, everyone working above two meters must wear a safety harness.', 'Falls are the most serious risk on a construction site.', 'For example, last month a worker slipped on the scaffold, but his harness saved him.', 'Before you start, please check your harness, get the work permit, and tell the supervisor.']),
 ];
+
+export const SCENARIOS: Scenario[] = [...AREA_SCENARIOS, ...SCQR_SCENARIOS];

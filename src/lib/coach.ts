@@ -1,5 +1,5 @@
 import type { Feedback, GrammarFix, PracticeMode, Scenario, Settings, Stage } from '../types.ts';
-import { STAGES } from '../types.ts';
+import { stagesOf } from '../types.ts';
 import { VOCAB } from '../data/vocab.ts';
 
 export interface EvalInput {
@@ -10,12 +10,16 @@ export interface EvalInput {
   durationSec: number;
 }
 
-const WEIGHT: Record<Stage, number> = { answer: 6, reason: 6, example: 6, action: 7 };
+const WEIGHT: Record<Stage, number> = { answer: 6, reason: 6, example: 6, action: 7, situation: 6, complication: 7, question: 5, solution: 7 };
 const STAGE_TH: Record<Stage, string> = {
   answer: 'A (Answer)',
   reason: 'R (Reason)',
   example: 'E (Example)',
   action: 'A (Action)',
+  situation: 'S (Situation)',
+  complication: 'C (Complication)',
+  question: 'Q (Question)',
+  solution: 'A (Answer)',
 };
 
 export const wordsOf = (t: string) => t.toLowerCase().match(/[a-z0-9']+/g) ?? [];
@@ -133,8 +137,13 @@ const MARKERS: Record<Stage, (t: string) => boolean> = {
   reason: (t) => /\b(because|since|due to|the reason|so that|that is why|this is why|which is why|therefore|as the|as we|so we|so the|depends on|this is)\b/i.test(t),
   example: (t) => /\b(for example|for instance|such as|currently|today|yesterday|this (morning|week|month)|last (week|month|year)|there (are|is))\b|\d/i.test(t),
   action: (t) => /\b(will|going to|next step|plan to|need to|should|must|shall|'ll|then|tomorrow|next (week|monday|month))\b/i.test(t),
+  // SCQR
+  situation: (t) => wordsOf(t).length >= 6,
+  complication: (t) => /\b(but|however|unfortunately|although|problem|issue|delay\w*|shortage|late|behind|cannot|can't|risk\w*|danger\w*|difficult|not enough|short of|out of stock|rejected|increase\w*|lower|poor|fail\w*|wrong|damage\w*)\b/i.test(t),
+  question: (t) => /\?|\b(how|what|which|who|whether|should|can we|could we|the question)\b/i.test(t),
+  solution: (t) => /\b(will|recommend|propose|should|plan to|need to|decided|decide|next step|solution|must)\b/i.test(t),
 };
-const MIN_WORDS: Record<Stage, number> = { answer: 3, reason: 5, example: 5, action: 5 };
+const MIN_WORDS: Record<Stage, number> = { answer: 3, reason: 5, example: 5, action: 5, situation: 6, complication: 6, question: 4, solution: 6 };
 
 const BASIC = new Set(['good', 'very', 'thing', 'things', 'stuff', 'nice', 'bad', 'big']);
 const UPGRADES: { re: RegExp; better: string; thai: string }[] = [
@@ -153,7 +162,8 @@ export const thaiFor = (word: string) => VOCAB.find((v) => termOf(v.en) === word
 // ---------------------------------------------------------------- local evaluation
 export function localCoach(inp: EvalInput): Feedback {
   const { scenario: sc, answers, mode, stagePracticed } = inp;
-  const evaluated: Stage[] = mode === 'stage' && stagePracticed ? [stagePracticed] : STAGES;
+  const fwName = sc.framework === 'scqr' ? 'SCQR' : 'AREA';
+  const evaluated: Stage[] = mode === 'stage' && stagePracticed ? [stagePracticed] : stagesOf(sc.framework);
   const text = evaluated.map((s) => answers[s].trim()).filter(Boolean).join(' ');
   const words = wordsOf(text);
   const total = words.length;
@@ -242,7 +252,7 @@ export function localCoach(inp: EvalInput): Feedback {
     if (!present(s)) continue;
     const p = polish(orig);
     if (!MARKERS[s](orig)) {
-      better.push({ original: orig, better: sc.sample[s], thai: `ตัวอย่างประโยคส่วน ${STAGE_TH[s]} ที่ชัดเจนขึ้น` });
+      better.push({ original: orig, better: sc.sample[s] ?? '', thai: `ตัวอย่างประโยคส่วน ${STAGE_TH[s]} ที่ชัดเจนขึ้น` });
     } else if (p && p.toLowerCase().replace(/[.,]/g, '') !== orig.toLowerCase().replace(/[.,]/g, '')) {
       better.push({ original: orig, better: p, thai: 'แก้ไวยากรณ์และเรียบเรียงให้เป็นธรรมชาติ' });
     }
@@ -251,10 +261,10 @@ export function localCoach(inp: EvalInput): Feedback {
 
   // ---- suggested complete response
   const suggested = evaluated
-    .map((s) => (present(s) && MARKERS[s](answers[s]) ? polish(answers[s]) : sc.sample[s]))
+    .map((s) => (present(s) && MARKERS[s](answers[s]) ? polish(answers[s]) : sc.sample[s] ?? ''))
     .join(' ');
 
-  if (scores.structure >= 22 && missing.length === 0) notes.unshift('โครงสร้าง AREA ครบทั้งสี่ส่วน — ทำได้ดีมาก');
+  if (scores.structure >= 22 && missing.length === 0) notes.unshift(`โครงสร้าง ${fwName} ครบทั้งสี่ส่วน — ทำได้ดีมาก`);
 
   return {
     source: 'local',
@@ -276,10 +286,14 @@ function hint(s: Stage): string {
     reason: 'ใช้ "Because…" เพื่ออธิบายเหตุผล',
     example: 'ยกตัวอย่างหรือตัวเลข เช่น "For example, we have 20 workers…"',
     action: 'บอกขั้นตอนต่อไป เช่น "We will… tomorrow."',
+    situation: 'เล่าบริบทปัจจุบันให้ชัด เช่น "Currently we are building the second floor slab."',
+    complication: 'บอกปัญหาหรือสิ่งที่เปลี่ยนไป เช่น "However, heavy rain stopped the work."',
+    question: 'ตั้งคำถามหลัก เช่น "So how can we catch up?"',
+    solution: 'ตอบด้วยข้อเสนอที่ชัดเจน เช่น "I recommend adding a night shift."',
   }[s];
 }
 
-export function combine(answers: Record<Stage, string>, stages: Stage[] = STAGES): string {
+export function combine(answers: Record<Stage, string>, stages: Stage[] = stagesOf('area')): string {
   return stages.map((s) => polish(answers[s])).filter(Boolean).join(' ');
 }
 

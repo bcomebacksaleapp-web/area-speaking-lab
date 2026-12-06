@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { caps, speak, stopSpeaking } from '../lib/speech';
 import { LEVELS } from '../data/meta';
-import type { Level } from '../types';
+import type { Framework, Level } from '../types';
+import { FRAMEWORKS } from '../data/meta';
 import { useData } from '../lib/storage';
 
 export const Card = ({ children, className = '', onClick }: { children: ReactNode; className?: string; onClick?: () => void }) =>
@@ -59,3 +60,18 @@ export function ScoreRing({ value, max = 100, size = 120, label }: { value: numb
 export const Empty = ({ icon, title, hint, children }: { icon: string; title: string; hint?: string; children?: ReactNode }) => (
   <div className="empty"><div className="empty-i">{icon}</div><b>{title}</b>{hint && <p>{hint}</p>}{children}</div>
 );
+
+export function FrameworkSwitch({ value, onChange }: { value: Framework; onChange: (f: Framework) => void }) {
+  return (
+    <div className="fw">
+      <div className="seg" role="tablist" aria-label="เลือกโครงสร้างการพูด">
+        {(['area', 'scqr'] as Framework[]).map((f) => (
+          <button key={f} role="tab" aria-selected={value === f} className={value === f ? 'on' : ''} onClick={() => onChange(f)}>
+            <b>{FRAMEWORKS[f].name}</b><small>{FRAMEWORKS[f].words.map((w) => w[0]).join('·')}</small>
+          </button>
+        ))}
+      </div>
+      <p className="muted xs">{FRAMEWORKS[value].words.join(' → ')} — {FRAMEWORKS[value].desc}</p>
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Feedback, PracticeMode, Scenario, Session, Stage } from '../types';
-import { STAGES, emptyAnswers } from '../types';
-import { LEVELS, STAGE_META, catName } from '../data/meta';
+import { emptyAnswers, emptySecs, stagesOf } from '../types';
+import { FRAMEWORKS, LEVELS, STAGE_META, catName } from '../data/meta';
 import { actions, useData } from '../lib/storage';
 import { caps, stopSpeaking, useRecorder } from '../lib/speech';
 import { combine, evaluate, wordsOf } from '../lib/coach';
@@ -22,10 +22,11 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Ma
 
 export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext }: Props) {
   const { settings } = useData();
-  const stageList: Stage[] = mode === 'stage' && onlyStage ? [onlyStage] : STAGES;
+  const fwName = FRAMEWORKS[sc.framework].name;
+  const stageList: Stage[] = mode === 'stage' && onlyStage ? [onlyStage] : stagesOf(sc.framework);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState(emptyAnswers());
-  const [secs, setSecs] = useState<Record<Stage, number>>({ answer: 0, reason: 0, example: 0, action: 0 });
+  const [secs, setSecs] = useState<Record<Stage, number>>(emptySecs);
   const [audio, setAudio] = useState<Partial<Record<Stage, string>>>({});
   const [showSample, setShowSample] = useState(false);
   const [phase, setPhase] = useState<'speak' | 'evaluating' | 'result'>('speak');
@@ -105,6 +106,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
     const fb = await evaluate({ scenario: sc, answers: final, mode, stagePracticed: onlyStage, durationSec: totalSecsRef.current }, settings);
     const session: Session = {
       id: sessionId,
+      framework: sc.framework,
       date: startedAt,
       scenarioId: sc.id,
       question: sc.question,
@@ -156,7 +158,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
             </p>
           ))}
           <div className="row">
-            <ListenButton text={full || sc.sample.answer} label="ฟังคำตอบรวม" />
+            <ListenButton text={full || sc.question} label="ฟังคำตอบรวม" />
             <span className="muted xs">เวลาพูดรวม {fmtTime(totalSecs)} · {wordsOf(full).length} คำ</span>
           </div>
         </Card>
@@ -183,7 +185,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
     <div className="page practice" style={{ ['--sc' as string]: meta.color }}>
       <header className="p-head">
         <button className="btn ghost sm" onClick={exit}>← ออก</button>
-        <b>{mode === 'timed' ? '⏱ ท้าทายจับเวลา' : mode === 'stage' ? 'ฝึกทีละส่วน' : 'AREA ครบทุกส่วน'}</b>
+        <b>{mode === 'timed' ? '⏱ ท้าทายจับเวลา' : mode === 'stage' ? 'ฝึกทีละส่วน' : `${fwName} ครบทุกส่วน`}</b>
         <LevelBadge level={sc.level} />
       </header>
 
@@ -198,7 +200,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
       </Card>
 
       {stageList.length > 1 && (
-        <nav className="stepper" aria-label="ขั้นตอน AREA">
+        <nav className="stepper" aria-label={`ขั้นตอน ${fwName}`}>
           {stageList.map((s, i) => {
             const m = STAGE_META[s];
             const done = wordsOf(answers[s]).length > 0;
@@ -230,8 +232,8 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
             <button className="linkbtn" onClick={() => setShowSample((v) => !v)}>{showSample ? 'ซ่อนตัวอย่าง' : '💡 ดูประโยคตัวอย่าง'}</button>
             {showSample && (
               <div className="sample">
-                <span>“{sc.sample[stage]}”</span>
-                <ListenButton text={sc.sample[stage]} label="" small />
+                <span>“{sc.sample[stage] ?? ''}”</span>
+                <ListenButton text={sc.sample[stage] ?? ''} label="" small />
               </div>
             )}
           </div>

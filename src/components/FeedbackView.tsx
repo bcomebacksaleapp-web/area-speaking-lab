@@ -1,11 +1,15 @@
 import type { Feedback } from '../types';
+import { frameworkOfStage } from '../types';
+import { STAGE_META } from '../data/meta';
 import { HBars } from './charts';
 import { ListenButton, ScoreRing } from './ui';
 
-const STAGE_LABEL = { answer: 'A · Answer', reason: 'R · Reason', example: 'E · Example', action: 'A · Action' } as const;
+const label = (s: keyof typeof STAGE_META) => `${STAGE_META[s].letter} · ${STAGE_META[s].en}`;
 
 export function FeedbackView({ fb }: { fb: Feedback }) {
   const partial = fb.evaluated.length < 4;
+  const fw = fb.evaluated.length ? frameworkOfStage(fb.evaluated[0]) : 'area';
+  const fwName = fw === 'scqr' ? 'SCQR' : 'AREA';
   return (
     <div className="fb">
       <div className="fb-top">
@@ -13,7 +17,7 @@ export function FeedbackView({ fb }: { fb: Feedback }) {
         <div className="fb-scores">
           <HBars
             rows={[
-              { label: 'โครงสร้าง AREA', value: fb.scores.structure, max: 25, color: 'var(--a1)' },
+              { label: `โครงสร้าง ${fwName}`, value: fb.scores.structure, max: 25, color: 'var(--a1)' },
               { label: 'ไวยากรณ์', value: fb.scores.grammar, max: 25, color: 'var(--r)' },
               { label: 'คำศัพท์', value: fb.scores.vocabulary, max: 25, color: 'var(--e)' },
               { label: 'ความชัดเจน', value: fb.scores.clarity, max: 25, color: 'var(--a2)' },
@@ -28,8 +32,8 @@ export function FeedbackView({ fb }: { fb: Feedback }) {
 
       {fb.missing.length > 0 && (
         <section className="fb-sec warn">
-          <h4>ส่วน AREA ที่ยังขาด</h4>
-          <div className="chips">{fb.missing.map((m) => <span key={m} className="chip miss">{STAGE_LABEL[m]}</span>)}</div>
+          <h4>ส่วน {fwName} ที่ยังขาด</h4>
+          <div className="chips">{fb.missing.map((m) => <span key={m} className="chip miss">{label(m)}</span>)}</div>
         </section>
       )}
 

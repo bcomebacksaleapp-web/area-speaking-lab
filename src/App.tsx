@@ -7,7 +7,7 @@ import { Progress } from './pages/Progress';
 import { Settings } from './pages/Settings';
 import { SCENARIOS } from './data/scenarios';
 import type { PracticeMode, Scenario, Stage } from './types';
-import { STAGES } from './types';
+import { stagesOf } from './types';
 
 type Tab = 'home' | 'library' | 'vocab' | 'progress' | 'settings';
 const TABS: { id: Tab; icon: string; label: string }[] = [
@@ -23,7 +23,7 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
-  const [config, setConfig] = useState<Config>({ mode: 'full', stage: 'answer', level: 0, cat: 'all' });
+  const [config, setConfig] = useState<Config>({ framework: 'area', mode: 'full', stage: 'answer', level: 0, cat: 'all' });
   const [run, setRun] = useState<Run | null>(null);
   const [review, setReview] = useState<string | null>(null);
 
@@ -32,11 +32,11 @@ export default function App() {
   };
   const randomScenario = (c: Config, avoid?: string) => {
     const pool = filterScenarios(c).filter((s) => s.id !== avoid);
-    return pick(pool.length ? pool : SCENARIOS);
+    return pick(pool.length ? pool : SCENARIOS.filter((s) => s.framework === c.framework));
   };
   const fromDashboard = (m: PracticeMode | 'random') => {
     const mode: PracticeMode = m === 'random' ? 'full' : m;
-    const c = { ...config, mode, stage: mode === 'stage' ? pick(STAGES) : config.stage };
+    const c = { ...config, mode, stage: mode === 'stage' ? pick(stagesOf(config.framework)) : config.stage };
     setConfig(c);
     begin(randomScenario(c), mode, c.stage);
   };
@@ -65,7 +65,7 @@ export default function App() {
         ))}
       </nav>
       <main className="main">
-        {tab === 'home' && <Dashboard onStart={fromDashboard} onReview={(id) => { setReview(id); go('progress'); setReview(id); }} onGoLibrary={() => go('library')} onGoProgress={() => go('progress')} />}
+        {tab === 'home' && <Dashboard framework={config.framework} onFramework={(f) => setConfig({ ...config, framework: f, stage: stagesOf(f)[0] })} onStart={fromDashboard} onReview={(id) => { setReview(id); go('progress'); setReview(id); }} onGoLibrary={() => go('library')} onGoProgress={() => go('progress')} />}
         {tab === 'library' && <Library config={config} setConfig={setConfig} onStart={(s) => begin(s)} onRandom={() => begin(randomScenario(config))} />}
         {tab === 'vocab' && <Vocab />}
         {tab === 'progress' && <Progress openId={review} onOpen={setReview} />}

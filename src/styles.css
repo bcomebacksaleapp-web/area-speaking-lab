@@ -98,6 +98,10 @@ button.card { width: 100%; text-align: left; display: block; }
 .seg button { flex: 1; min-height: 42px; border: 0; background: none; border-radius: 10px; font-weight: 600; color: var(--mute); }
 .seg button.on { background: #fff; color: var(--a1); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .seg.sm button { min-height: 36px; font-size: 13px; }
+.seg.mt { margin-top: 10px; }
+.fw .seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.fw .seg button b { font-size: 16px; } .fw .seg button small { font-weight: 500; font-size: 11px; }
+.fw p { margin-top: 6px; }
 .stage-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
 .stage-pick button { border: 2px solid var(--line); background: #fff; border-radius: 12px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .stage-pick button b { font-size: 20px; color: var(--c); } .stage-pick small { font-size: 11px; color: var(--mute); }

@@ -4,7 +4,7 @@ import { BarChart, HBars, LineChart } from '../components/charts';
 import { Card, Empty, LevelBadge, ListenButton } from '../components/ui';
 import { FeedbackView } from '../components/FeedbackView';
 import { STAGE_META, catName } from '../data/meta';
-import { STAGES } from '../types';
+import { stagesOf } from '../types';
 import type { Session } from '../types';
 import { lastDays } from '../lib/stats';
 
@@ -34,7 +34,7 @@ export function Progress({ openId, onOpen }: { openId: string | null; onOpen: (i
           <Card>
             <h3 className="h3">คะแนนเฉลี่ยแต่ละด้าน</h3>
             <HBars rows={[
-              { label: 'โครงสร้าง AREA', value: avgCat('structure'), max: 25, color: 'var(--a1)' },
+              { label: 'โครงสร้าง', value: avgCat('structure'), max: 25, color: 'var(--a1)' },
               { label: 'ไวยากรณ์', value: avgCat('grammar'), max: 25, color: 'var(--r)' },
               { label: 'คำศัพท์', value: avgCat('vocabulary'), max: 25, color: 'var(--e)' },
               { label: 'ความชัดเจน', value: avgCat('clarity'), max: 25, color: 'var(--a2)' },
@@ -63,7 +63,8 @@ export function Progress({ openId, onOpen }: { openId: string | null; onOpen: (i
   );
 }
 
-const modeLabel = (s: Session) => (s.mode === 'full' ? 'AREA ครบ' : s.mode === 'timed' ? 'จับเวลา' : `ทีละส่วน ${s.stagePracticed ? STAGE_META[s.stagePracticed].letter : ''}`);
+const fwLabel = (s: Session) => (s.framework === 'scqr' ? 'SCQR' : 'AREA');
+const modeLabel = (s: Session) => (s.mode === 'full' ? `${fwLabel(s)} ครบ` : s.mode === 'timed' ? 'จับเวลา' : `ทีละส่วน ${s.stagePracticed ? STAGE_META[s.stagePracticed].letter : ''}`);
 
 function Trend({ asc }: { asc: Session[] }) {
   const half = Math.floor(asc.length / 2);
@@ -87,7 +88,7 @@ function Review({ s, onBack }: { s: Session; onBack: () => void }) {
       </Card>
       <Card>
         <h3 className="h3">คำตอบของคุณ</h3>
-        {STAGES.filter((k) => s.mode !== 'stage' || k === s.stagePracticed).map((k) => (
+        {stagesOf(s.framework).filter((k) => s.mode !== 'stage' || k === s.stagePracticed).map((k) => (
           <p key={k} className="combined-row" style={{ borderColor: STAGE_META[k].color }}>
             <span className="tag" style={{ background: STAGE_META[k].color }}>{STAGE_META[k].letter}</span>
             {s.answers[k] || <i className="muted">(ไม่ได้ตอบ)</i>}

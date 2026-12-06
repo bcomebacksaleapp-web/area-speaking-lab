@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { CATEGORIES, LEVELS, STAGE_META } from '../data/meta';
+import { CATEGORIES, FRAMEWORKS, LEVELS, STAGE_META } from '../data/meta';
 import { SCENARIOS } from '../data/scenarios';
-import type { CategoryId, Level, PracticeMode, Scenario, Stage } from '../types';
-import { STAGES } from '../types';
-import { Card, LevelBadge } from '../components/ui';
+import type { CategoryId, Framework, Level, PracticeMode, Scenario, Stage } from '../types';
+import { stagesOf } from '../types';
+import { Card, FrameworkSwitch, LevelBadge } from '../components/ui';
 
-export interface Config { mode: PracticeMode; stage: Stage; level: Level | 0; cat: CategoryId | 'all' }
+export interface Config { framework: Framework; mode: PracticeMode; stage: Stage; level: Level | 0; cat: CategoryId | 'all' }
 interface Props {
   config: Config;
   setConfig: (c: Config) => void;
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function filterScenarios(c: Config): Scenario[] {
-  return SCENARIOS.filter((s) => (c.level === 0 || s.level === c.level) && (c.cat === 'all' || s.category === c.cat));
+  return SCENARIOS.filter((s) => s.framework === c.framework && (c.level === 0 || s.level === c.level) && (c.cat === 'all' || s.category === c.cat));
 }
 
 export function Library({ config, setConfig, onStart, onRandom }: Props) {
@@ -31,14 +31,15 @@ export function Library({ config, setConfig, onStart, onRandom }: Props) {
       <p className="muted">เลือกรูปแบบการฝึก แล้วเลือกสถานการณ์งานก่อสร้าง</p>
 
       <Card>
-        <div className="seg" role="tablist" aria-label="รูปแบบการฝึก">
-          {([['full', 'AREA ครบ'], ['stage', 'ทีละส่วน'], ['timed', '⏱ จับเวลา']] as const).map(([m, label]) => (
+        <FrameworkSwitch value={config.framework} onChange={(f) => set({ framework: f, stage: stagesOf(f)[0] })} />
+        <div className="seg mt" role="tablist" aria-label="รูปแบบการฝึก">
+          {([['full', `${FRAMEWORKS[config.framework].name} ครบ`], ['stage', 'ทีละส่วน'], ['timed', '⏱ จับเวลา']] as const).map(([m, label]) => (
             <button key={m} role="tab" aria-selected={config.mode === m} className={config.mode === m ? 'on' : ''} onClick={() => set({ mode: m })}>{label}</button>
           ))}
         </div>
         {config.mode === 'stage' && (
           <div className="stage-pick">
-            {STAGES.map((s) => (
+            {stagesOf(config.framework).map((s) => (
               <button key={s} className={config.stage === s ? 'on' : ''} style={{ ['--c' as string]: STAGE_META[s].color }} onClick={() => set({ stage: s })}>
                 <b>{STAGE_META[s].letter}</b><small>{STAGE_META[s].en}</small>
               </button>
