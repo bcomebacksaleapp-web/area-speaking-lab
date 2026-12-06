@@ -105,11 +105,12 @@ scripts/coach.test.ts
 
 ## Testing status
 
-Verified in a desktop browser (375 px emulation): full flow, timed auto-stop, recording state machine
-(with a mocked recognizer), permission-denied handling, vocab search, favourites, review/delete,
-export/import round trip, production build, manifest + files. **Not verified:** real microphone
-transcription, behaviour on a physical iPhone, service-worker offline mode (the embedded test browser
-cannot register any service worker, not even an empty one).
+Verified in a desktop browser (375 px emulation): full AREA and SCQR flows, timed auto-stop, recording state
+machine (with a mocked recognizer), permission-denied handling, vocab search, favourites, review/delete,
+export/import round trip, production build, manifest + files.
+**Verified by the owner on a real iPhone (Safari):** the microphone works (permission prompt and speech-to-text).
+**Not verified:** service-worker offline mode and Home-Screen-app update behaviour (the embedded test browser
+cannot register any service worker, not even an empty one), audio replay on iPhone (off by default).
 
 Known limits: the local coach checks *structure and language*, not whether the answer is on topic; the local grammar checker only catches ~25 common patterns (it is a coach, not a
 parser); speech recognition accuracy depends on the browser.
