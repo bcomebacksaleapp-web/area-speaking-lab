@@ -35,15 +35,25 @@ ok(single.evaluated.length === 1 && single.total > 50, `single stage evaluated a
 import { stageDone } from '../src/lib/coach.ts';
 ok(stageDone('answer', 'Yes') && stageDone('answer', 'no.') && !stageDone('answer', 'yesterday') && !stageDone('reason', 'Yes'), 'stageDone handles bare yes/no');
 
-// 3c. every SCQR sample answer should score high and be complete; ids unique across both frameworks
+// 3c. SCQA + SCQR: every sample answer scores high and is complete
+for (const fw of ['scqa', 'scqr'] as const) {
+  const list = SCENARIOS.filter((x) => x.framework === fw);
+  ok(list.length >= 12, `${fw} scenarios present (${list.length})`);
+  const low = list.map((x) => ({ id: x.id, fb: localCoach({ scenario: x, answers: { ...emptyAnswers(), ...x.sample }, mode: 'full', durationSec: 40 }) })).filter((r) => r.fb.total < 85 || r.fb.missing.length || r.fb.grammar.length);
+  ok(low.length === 0, `all ${fw} samples score >=85, no grammar flags (${low.map((r) => r.id + ':' + r.fb.total + ' ' + r.fb.grammar.map((g) => g.wrong).join('/') + ' ' + r.fb.notes.join(';')).join(' | ') || 'ok'})`);
+}
 const scqr = SCENARIOS.filter((x) => x.framework === 'scqr');
-ok(scqr.length >= 12, `SCQR scenarios present (${scqr.length})`);
-const low = scqr.map((x) => ({ id: x.id, fb: localCoach({ scenario: x, answers: { ...emptyAnswers(), ...x.sample }, mode: 'full', durationSec: 40 }) })).filter((r) => r.fb.total < 85 || r.fb.missing.length || r.fb.grammar.length);
-ok(low.length === 0, `all SCQR samples score >=85 with no grammar flags (${low.map((r) => r.id + ':' + r.fb.total + ' ' + r.fb.grammar.map((g) => g.wrong).join('/')).join(', ') || 'ok'})`);
 const sq = scqr[0];
 const sqWeak = localCoach({ scenario: sq, answers: { ...emptyAnswers(), situation: 'we build slab', complication: 'rain', question: '', solution: 'we will adding worker' }, mode: 'full', durationSec: 8 });
-ok(sqWeak.evaluated[0] === 'situation' && sqWeak.missing.includes('question') && sqWeak.total < 70, `weak SCQR flagged (${sqWeak.total}, missing ${sqWeak.missing})`);
+ok(sqWeak.framework === 'scqr' && sqWeak.evaluated[0] === 'situation' && sqWeak.missing.includes('question') && sqWeak.total < 70, `weak SCQR flagged (${sqWeak.total}, missing ${sqWeak.missing})`);
 ok(sqWeak.suggested.includes(sq.sample.question!), 'weak SCQR gets sample question in suggested answer');
+ok(sqWeak.notes.some((n) => n.includes('R (Resolution)')), 'one-line resolution is flagged: needs ordered steps');
+const oneLine = localCoach({ scenario: sq, answers: { ...emptyAnswers(), ...sq.sample, solution: 'We will add a night shift and report to you every morning.' }, mode: 'full', durationSec: 30 });
+ok(oneLine.scores.structure < localCoach({ scenario: sq, answers: { ...emptyAnswers(), ...sq.sample }, mode: 'full', durationSec: 30 }).scores.structure, 'SCQR: multi-step plan scores higher structure than one-liner');
+const qa = SCENARIOS.find((x) => x.framework === 'scqa')!;
+const qaOne = localCoach({ scenario: qa, answers: { ...emptyAnswers(), ...qa.sample }, mode: 'full', durationSec: 30 });
+ok(qaOne.framework === 'scqa' && qaOne.evaluated[3] === 'finalAnswer' && qaOne.missing.length === 0, 'SCQA: concise answer is accepted as the final step');
+ok(new Set(SCENARIOS.map((x) => x.id)).size === SCENARIOS.length, 'scenario ids unique across all frameworks');
 
 // 4. AI merge falls back to local for bad fields
 const m = mergeAi({ scores: { structure: 20, grammar: 'x' }, suggested: 'Hello.' }, full);

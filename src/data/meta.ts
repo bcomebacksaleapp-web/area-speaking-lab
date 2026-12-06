@@ -2,7 +2,8 @@ import type { CategoryId, Framework, Level, Stage } from '../types';
 
 export const FRAMEWORKS: Record<Framework, { name: string; th: string; words: string[]; desc: string }> = {
   area: { name: 'AREA', th: 'AREA', words: ['Answer', 'Reason', 'Example', 'Action'], desc: 'ตอบสั้น กระชับ ตรงประเด็น — เหมาะกับตอบคำถามหัวหน้าหรือในที่ประชุม' },
-  scqr: { name: 'SCQR', th: 'SCQR', words: ['Situation', 'Complication', 'Question', 'Answer'], desc: 'เล่าเป็นเรื่อง: บริบท → ปัญหา → คำถามสำคัญ → ทางออก — เหมาะกับรายงานปัญหาและเสนอแนวทาง' },
+  scqa: { name: 'SCQA', th: 'SCQA', words: ['Situation', 'Complication', 'Question', 'Answer'], desc: 'เน้นสื่อสาร ได้คำตอบสั้นเร็ว — ใช้รายงานผู้บริหารและนำเสนอแนวคิด' },
+  scqr: { name: 'SCQR', th: 'SCQR', words: ['Situation', 'Complication', 'Question', 'Resolution'], desc: 'เน้นแก้ปัญหา ได้แผนหลายขั้น — ใช้ประชุมแก้ไขปัญหาและ Recovery Plan' },
 };
 
 export const CATEGORIES: { id: CategoryId; th: string; en: string; icon: string }[] = [
@@ -60,9 +61,14 @@ export const STAGE_META: Record<
     hint: 'ตั้งคำถามหลักที่ต้องหาคำตอบ เช่น So how can we…? / What should we do?',
     starters: ['So, how can we…?', 'What should we do…?', 'The question is whether…'],
   },
+  finalAnswer: {
+    letter: 'A', en: 'Answer', th: 'คำตอบ / ข้อเสนอ', color: '#16a34a',
+    hint: 'ตอบคำถามสั้นๆ ตรงๆ พร้อมข้อเสนอ ใช้ I recommend… / We will…',
+    starters: ['I recommend that we…', 'Yes, we can if we…', 'My proposal is to…'],
+  },
   solution: {
-    letter: 'A', en: 'Answer', th: 'คำตอบ / ทางออก', color: '#16a34a',
-    hint: 'ตอบคำถามด้วยข้อเสนอที่ชัดเจน ใช้ I recommend… / We will…',
-    starters: ['I recommend that we…', 'We will…', 'My proposal is to…'],
+    letter: 'R', en: 'Resolution', th: 'แนวทางแก้ไข (แผนหลายขั้น)', color: '#7c3aed',
+    hint: 'เสนอแผนแก้ไขเป็นลำดับขั้น ใช้ First… Then… Finally… และบอกว่าใครทำอะไร',
+    starters: ['First, we will…', 'Then, we will…', 'Finally, we will…'],
   },
 };

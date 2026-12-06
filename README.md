@@ -4,17 +4,19 @@ Mobile-first PWA for practising workplace English speaking with the **AREA** fra
 (**A**nswer · **R**eason · **E**xample · **A**ction), aimed at Thai construction professionals.
 UI is Thai; practice content is English.
 
-## Two speaking frameworks
+## Three speaking frameworks
 
 | Mode | Steps | Best for |
 |---|---|---|
-| **AREA** | Answer → Reason → Example → Action | short, direct answers to a manager's question |
-| **SCQR** | Situation → Complication → Question → Answer | telling a problem as a story and proposing a solution |
+| **AREA** | Answer → Reason → Example → Action | phrasing a clear spoken answer |
+| **SCQA** | Situation → Complication → Question → **Answer** | communication: executive reports, presenting an idea (short answer) |
+| **SCQR** | Situation → Complication → Question → **Resolution** | problem solving: fix-it meetings, recovery plans (ordered multi-step plan) |
 
-Switch on the dashboard or the scenario page. Each framework has its own scenarios (36 AREA, 16 SCQR),
-step colours, hints, starter phrases and coach rules (structure score is judged per step: e.g. SCQR needs a
-background, a "but/however" problem, a real question, and a clear recommendation). Sessions record their
-framework; older sessions are treated as AREA.
+Switch on the dashboard or the scenario page. SCQA and SCQR share the same 16 situations; only the last step
+differs (SCQA = one concise recommendation, SCQR = "First… Then… Finally…" plan). The coach judges structure per step:
+background, a "but/however" problem, a real question, and either a direct answer (SCQA) or an ordered plan
+(SCQR — a one-line answer is flagged as incomplete). Sessions store their framework; sessions saved before SCQA
+existed with the old 4-step mode are treated as SCQR/AREA by their step names.
 
 ## Run
 
@@ -36,7 +38,7 @@ charts, routing, the service worker and storage are hand-written.
 | 1 | ✅ | Dashboard (sessions, minutes, streak, avg score, AREA completion, charts, recent history) and the AREA engine: full A-R-E-A, one stage, random question, timed challenge (20/30/45/60 s per stage by level). The four answers are combined into one response. |
 | 2 | ✅ | Start/stop recording with live timer, Web Speech API transcription with interim text, editable transcript, replay of recorded audio, clear & retry, mic-permission and unsupported-browser handling. |
 | 3 | ✅ | Coach: 25 pts each for AREA structure, grammar, vocabulary, clarity; Thai explanations, grammar corrections, better sentences, missing AREA parts, recommended vocabulary, suggested full answer. Local rule-based by default; optional backend. |
-| 4 | ✅ | 52 scenarios (36 AREA + 16 SCQR) in 5 categories / 4 levels (English question, Thai translation, vocabulary, AREA sample sequence) and a searchable bank of ~150 English–Thai terms with IPA, example sentence, category and favourites. |
+| 4 | ✅ | 68 scenarios (36 AREA + 16 SCQA + 16 SCQR) in 5 categories / 4 levels (English question, Thai translation, vocabulary, AREA sample sequence) and a searchable bank of ~150 English–Thai terms with IPA, example sentence, category and favourites. |
 | 5 | ✅ | Progress charts (score over time, per-category averages, minutes), session review & delete, JSON export / import (merge or replace), PWA manifest + offline service worker. |
 
 ## Speech support (be honest about the browser)
@@ -97,7 +99,7 @@ src/lib/coach.ts     rule-based evaluation, grammar rules, optional AI call + re
 src/lib/speech.ts    useRecorder (recognition + MediaRecorder + timer), text-to-speech, error messages
 src/lib/storage.ts   localStorage store, import/export validation
 src/lib/stats.ts     streak, completion rate, aggregates
-src/data/            scenarios (AREA), scqr (SCQR scenarios), vocabulary, category/level/stage metadata
+src/data/            scenarios (AREA), scqr (SCQA + SCQR scenarios), vocabulary, category/level/stage metadata
 src/pages/           Dashboard, Library (scenarios), Practice (engine), Vocab, Progress/Review, Settings
 public/sw.js         network-first service worker (bump VERSION on release)
 scripts/coach.test.ts

@@ -65,7 +65,7 @@ export function FrameworkSwitch({ value, onChange }: { value: Framework; onChang
   return (
     <div className="fw">
       <div className="seg" role="tablist" aria-label="เลือกโครงสร้างการพูด">
-        {(['area', 'scqr'] as Framework[]).map((f) => (
+        {(['area', 'scqa', 'scqr'] as Framework[]).map((f) => (
           <button key={f} role="tab" aria-selected={value === f} className={value === f ? 'on' : ''} onClick={() => onChange(f)}>
             <b>{FRAMEWORKS[f].name}</b><small>{FRAMEWORKS[f].words.map((w) => w[0]).join('·')}</small>
           </button>

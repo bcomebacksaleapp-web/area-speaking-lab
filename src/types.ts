@@ -1,12 +1,16 @@
-export type Framework = 'area' | 'scqr';
-/** AREA: answer/reason/example/action. SCQR: situation/complication/question/solution (the final "Answer"). */
-export type Stage = 'answer' | 'reason' | 'example' | 'action' | 'situation' | 'complication' | 'question' | 'solution';
+export type Framework = 'area' | 'scqa' | 'scqr';
+/**
+ * AREA: answer/reason/example/action.
+ * SCQA: situation/complication/question/finalAnswer (communication: short Answer).
+ * SCQR: situation/complication/question/solution (problem solving: multi-step Resolution).
+ */
+export type Stage = 'answer' | 'reason' | 'example' | 'action' | 'situation' | 'complication' | 'question' | 'finalAnswer' | 'solution';
 export const FRAMEWORK_STAGES: Record<Framework, Stage[]> = {
   area: ['answer', 'reason', 'example', 'action'],
+  scqa: ['situation', 'complication', 'question', 'finalAnswer'],
   scqr: ['situation', 'complication', 'question', 'solution'],
 };
 export const stagesOf = (f: Framework | undefined): Stage[] => FRAMEWORK_STAGES[f ?? 'area'];
-export const frameworkOfStage = (s: Stage): Framework => (FRAMEWORK_STAGES.scqr.includes(s) ? 'scqr' : 'area');
 export type Level = 1 | 2 | 3 | 4;
 export type CategoryId = 'site' | 'civil' | 'procurement' | 'pm' | 'meeting';
 export type PracticeMode = 'full' | 'stage' | 'timed';
@@ -47,6 +51,8 @@ export interface GrammarFix {
 
 export interface Feedback {
   source: 'local' | 'ai';
+  /** missing on feedback saved before SCQA existed */
+  framework?: Framework;
   total: number;
   scores: CategoryScores;
   /** stages that were evaluated (single-stage practice evaluates one) */
@@ -94,5 +100,5 @@ export interface AppData {
   settings: Settings;
 }
 
-export const emptyAnswers = (): Record<Stage, string> => ({ answer: '', reason: '', example: '', action: '', situation: '', complication: '', question: '', solution: '' });
-export const emptySecs = (): Record<Stage, number> => ({ answer: 0, reason: 0, example: 0, action: 0, situation: 0, complication: 0, question: 0, solution: 0 });
+export const emptyAnswers = (): Record<Stage, string> => ({ answer: '', reason: '', example: '', action: '', situation: '', complication: '', question: '', finalAnswer: '', solution: '' });
+export const emptySecs = (): Record<Stage, number> => ({ answer: 0, reason: 0, example: 0, action: 0, situation: 0, complication: 0, question: 0, finalAnswer: 0, solution: 0 });

@@ -63,7 +63,7 @@ export function Progress({ openId, onOpen }: { openId: string | null; onOpen: (i
   );
 }
 
-const fwLabel = (s: Session) => (s.framework === 'scqr' ? 'SCQR' : 'AREA');
+const fwLabel = (s: Session) => (s.framework ?? 'area').toUpperCase();
 const modeLabel = (s: Session) => (s.mode === 'full' ? `${fwLabel(s)} ครบ` : s.mode === 'timed' ? 'จับเวลา' : `ทีละส่วน ${s.stagePracticed ? STAGE_META[s.stagePracticed].letter : ''}`);
 
 function Trend({ asc }: { asc: Session[] }) {

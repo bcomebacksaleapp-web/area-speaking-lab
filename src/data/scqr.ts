@@ -1,6 +1,10 @@
 import type { CategoryId, Level, Scenario } from '../types';
 
-/** SCQR scenarios: Situation → Complication → Question → Answer. */
+/**
+ * One set of situations, used by two frameworks:
+ *  - SCQA (communication): the last step is a short Answer (the one-line recommendation below).
+ *  - SCQR (problem solving): the last step is a multi-step Resolution (see PLANS).
+ */
 const q = (
   id: string, category: CategoryId, topic: string, level: Level,
   question: string, thai: string, vocab: string[],
@@ -10,7 +14,7 @@ const q = (
   sample: { situation: a[0], complication: a[1], question: a[2], solution: a[3] },
 });
 
-export const SCQR_SCENARIOS: Scenario[] = [
+const BASE: Scenario[] = [
   q('scqr-1', 'site', 'Construction delays', 2, 'Brief your manager on the delay at the second floor slab.', 'รายงานผู้จัดการเรื่องความล่าช้าของพื้นชั้นสอง',
     ['delay', 'behind schedule', 'catch up', 'crew'],
     ['We are building the second floor slab, and the plan was to pour it this Friday.',
@@ -108,3 +112,34 @@ export const SCQR_SCENARIOS: Scenario[] = [
      'So the decision is whether we can accept this risk any longer.',
      'I decided to change the supplier, and we will review the new supplier\'s performance after one month.']),
 ];
+
+const PLANS: Record<string, string> = {
+  'scqr-1': 'First, we will add a night shift for one week. Then we will reorder the work so the formwork team starts early. Finally, we will check the progress every morning and report to you.',
+  'scqr-2': 'First, we will confirm the workload for next month. Then we will hire a subcontractor for plastering and add 15 workers. Finally, we will review the headcount every Friday.',
+  'scqr-3': 'First, we will give each team a separate time slot. Then we will post a weekly area plan on the site board. Finally, we will hold a short meeting every morning to solve any clash.',
+  'scqr-4': 'First, you should wear your helmet and safety shoes. Then you must check the area for any hazard. Finally, tell the foreman immediately if something is not safe.',
+  'scqr-5': 'First, we will take core samples from the slab. Then we will stop loading that area and report the result to the consultant. Finally, we will repair the concrete if the consultant requires it.',
+  'scqr-6': 'First, we will take extra soil samples. Then we will set up dewatering to control the water. Finally, we will propose a design change to the consultant by Friday and update the schedule.',
+  'scqr-7': 'First, we will inspect the waterproofing tomorrow. Then we will repair the roof sheets within three days. Finally, we will test the roof for leaks and report the result to the owner.',
+  'scqr-8': 'First, we will place an urgent order with another supplier today. Then we will move some plastering work to later in the week. Finally, we will check the stock every day.',
+  'scqr-9': 'First, I will prepare a cost comparison today. Then I will negotiate a fixed price with the supplier for a bulk purchase. Finally, we will confirm the order after the manager approves it.',
+  'scqr-10': 'First, I will follow up with the supplier tomorrow. Then I will ask another supplier for a quotation as an alternative. Finally, we will change the work plan so the crew can continue.',
+  'scqr-11': 'First, we will estimate the cost and time impact of the extra work. Then we will submit a variation order to the client by Monday. Finally, we will update the cost forecast every month.',
+  'scqr-12': 'First, we will ask them for a recovery plan with a clear deadline. Then we will check their progress every day. Finally, we will replace them if they miss the deadline.',
+  'scqr-13': 'First, we will add one more crew for the finishing work. Then we will monitor the weather and the progress every day. Finally, we will report any delay to you immediately.',
+  'scqr-14': 'First, please review the sample on your desk. Then we will order the new tile today after your approval. Finally, we will check the delivery note when it arrives.',
+  'scqr-15': 'First, I will send a request for information today. Then we will stop work in this area until we get clarification. Finally, we will update the drawings and tell the crew.',
+  'scqr-16': 'First, we will tell the old supplier about our decision. Then we will order from the new supplier for the next pour. Finally, we will review the new supplier\'s performance after one month.',
+};
+
+export const SCQA_SCENARIOS: Scenario[] = BASE.map((b) => ({
+  ...b,
+  id: b.id.replace('scqr', 'scqa'),
+  framework: 'scqa',
+  sample: { situation: b.sample.situation, complication: b.sample.complication, question: b.sample.question, finalAnswer: b.sample.solution },
+}));
+
+export const SCQR_SCENARIOS: Scenario[] = BASE.map((b) => ({
+  ...b,
+  sample: { ...b.sample, solution: PLANS[b.id] },
+}));

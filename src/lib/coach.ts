@@ -10,7 +10,7 @@ export interface EvalInput {
   durationSec: number;
 }
 
-const WEIGHT: Record<Stage, number> = { answer: 6, reason: 6, example: 6, action: 7, situation: 6, complication: 7, question: 5, solution: 7 };
+const WEIGHT: Record<Stage, number> = { answer: 6, reason: 6, example: 6, action: 7, situation: 6, complication: 7, question: 5, finalAnswer: 7, solution: 7 };
 const STAGE_TH: Record<Stage, string> = {
   answer: 'A (Answer)',
   reason: 'R (Reason)',
@@ -19,7 +19,8 @@ const STAGE_TH: Record<Stage, string> = {
   situation: 'S (Situation)',
   complication: 'C (Complication)',
   question: 'Q (Question)',
-  solution: 'A (Answer)',
+  finalAnswer: 'A (Answer)',
+  solution: 'R (Resolution)',
 };
 
 export const wordsOf = (t: string) => t.toLowerCase().match(/[a-z0-9']+/g) ?? [];
@@ -141,9 +142,13 @@ const MARKERS: Record<Stage, (t: string) => boolean> = {
   situation: (t) => wordsOf(t).length >= 6,
   complication: (t) => /\b(but|however|unfortunately|although|problem|issue|delay\w*|shortage|late|behind|cannot|can't|risk\w*|danger\w*|difficult|not enough|short of|out of stock|rejected|increase\w*|lower|poor|fail\w*|wrong|damage\w*)\b/i.test(t),
   question: (t) => /\?|\b(how|what|which|who|whether|should|can we|could we|the question)\b/i.test(t),
-  solution: (t) => /\b(will|recommend|propose|should|plan to|need to|decided|decide|next step|solution|must)\b/i.test(t),
+  finalAnswer: (t) => wordsOf(t).length <= 45 && /\b(yes|no|can|cannot|will|recommend|propose|should|must|decided|decide|by adding|if we)\b/i.test(t),
+  // Resolution = an action plan with an order of steps, not a one-line answer
+  solution: (t) =>
+    /\b(will|recommend|propose|should|plan to|need to|decided|decide|next step|must)\b/i.test(t) &&
+    /\b(first|second|third|then|next|after that|finally|step|also)\b/i.test(t),
 };
-const MIN_WORDS: Record<Stage, number> = { answer: 3, reason: 5, example: 5, action: 5, situation: 6, complication: 6, question: 4, solution: 6 };
+const MIN_WORDS: Record<Stage, number> = { answer: 3, reason: 5, example: 5, action: 5, situation: 6, complication: 6, question: 4, finalAnswer: 6, solution: 12 };
 
 const BASIC = new Set(['good', 'very', 'thing', 'things', 'stuff', 'nice', 'bad', 'big']);
 const UPGRADES: { re: RegExp; better: string; thai: string }[] = [
@@ -162,7 +167,7 @@ export const thaiFor = (word: string) => VOCAB.find((v) => termOf(v.en) === word
 // ---------------------------------------------------------------- local evaluation
 export function localCoach(inp: EvalInput): Feedback {
   const { scenario: sc, answers, mode, stagePracticed } = inp;
-  const fwName = sc.framework === 'scqr' ? 'SCQR' : 'AREA';
+  const fwName = sc.framework.toUpperCase();
   const evaluated: Stage[] = mode === 'stage' && stagePracticed ? [stagePracticed] : stagesOf(sc.framework);
   const text = evaluated.map((s) => answers[s].trim()).filter(Boolean).join(' ');
   const words = wordsOf(text);
@@ -268,6 +273,7 @@ export function localCoach(inp: EvalInput): Feedback {
 
   return {
     source: 'local',
+    framework: sc.framework,
     total: scores.structure + scores.grammar + scores.vocabulary + scores.clarity,
     scores,
     evaluated,
@@ -289,7 +295,8 @@ function hint(s: Stage): string {
     situation: 'เล่าบริบทปัจจุบันให้ชัด เช่น "Currently we are building the second floor slab."',
     complication: 'บอกปัญหาหรือสิ่งที่เปลี่ยนไป เช่น "However, heavy rain stopped the work."',
     question: 'ตั้งคำถามหลัก เช่น "So how can we catch up?"',
-    solution: 'ตอบด้วยข้อเสนอที่ชัดเจน เช่น "I recommend adding a night shift."',
+    finalAnswer: 'ตอบสั้นๆ ตรงคำถาม เช่น "I recommend adding a night shift."',
+    solution: 'เสนอแผนเป็นลำดับขั้น เช่น "First, we will… Then, we will… Finally, we will…"',
   }[s];
 }
 

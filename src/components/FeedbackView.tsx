@@ -1,5 +1,4 @@
 import type { Feedback } from '../types';
-import { frameworkOfStage } from '../types';
 import { STAGE_META } from '../data/meta';
 import { HBars } from './charts';
 import { ListenButton, ScoreRing } from './ui';
@@ -8,8 +7,8 @@ const label = (s: keyof typeof STAGE_META) => `${STAGE_META[s].letter} · ${STAG
 
 export function FeedbackView({ fb }: { fb: Feedback }) {
   const partial = fb.evaluated.length < 4;
-  const fw = fb.evaluated.length ? frameworkOfStage(fb.evaluated[0]) : 'area';
-  const fwName = fw === 'scqr' ? 'SCQR' : 'AREA';
+  // feedback saved before SCQA existed has no framework field: S/C/Q/solution sessions were SCQR
+  const fwName = (fb.framework ?? (fb.evaluated.some((s) => s === 'situation' || s === 'solution') ? 'scqr' : 'area')).toUpperCase();
   return (
     <div className="fb">
       <div className="fb-top">
