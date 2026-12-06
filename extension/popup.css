@@ -46,3 +46,4 @@ s { color: var(--bad); } .ok { color: var(--e); font-weight: 600; }
 .hist { margin: 0; padding: 0; list-style: none; } .hist li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 3px 0; }
 .hist span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 main { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.tag { text-decoration: none; color: inherit; } .tag:hover { background: var(--a1); color: #fff; }

@@ -1,3 +1,4 @@
+import { oxfordUrl } from '../lib/oxford.ts';
 import type { Feedback } from '../types';
 import { STAGE_META } from '../data/meta';
 import { HBars } from './charts';
@@ -79,7 +80,7 @@ export function FeedbackView({ fb }: { fb: Feedback }) {
         <section className="fb-sec">
           <h4>คำศัพท์แนะนำ</h4>
           <div className="chips">
-            {fb.vocabulary.map((v) => <span key={v.word} className="chip"><b>{v.word}</b> · {v.thai}</span>)}
+            {fb.vocabulary.map((v) => <a key={v.word} className="chip" href={oxfordUrl(v.word)} target="_blank" rel="noopener noreferrer" title="เปิด Oxford"><b>{v.word}</b> · {v.thai}</a>)}
           </div>
         </section>
       )}

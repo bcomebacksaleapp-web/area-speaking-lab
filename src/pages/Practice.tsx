@@ -1,3 +1,4 @@
+import { oxfordUrl } from '../lib/oxford.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Feedback, PlanKey, PracticeMode, Scenario, Session, Stage } from '../types';
 import { PLAN_KEYS, emptyAnswers, emptyPlan, emptySecs, stagesOf } from '../types';
@@ -210,7 +211,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
           <div className="q-th">{sc.thai}</div>
           <div className="row wrap">
             <ListenButton text={sc.question} label="ฟังคำถาม" small />
-            {sc.vocab.map((v) => <span key={v} className="chip" title={thaiFor(v)}>{v}</span>)}
+            {sc.vocab.map((v) => <a key={v} className="chip" href={oxfordUrl(v)} target="_blank" rel="noopener noreferrer" title={`${thaiFor(v)} · เปิด Oxford`}>{v}</a>)}
           </div>
         </Card>
         <Card>
@@ -262,7 +263,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
         <div className="q-th">{sc.thai}</div>
         <div className="row wrap">
           <ListenButton text={sc.question} label="ฟังคำถาม" small />
-          {sc.vocab.map((v) => <span key={v} className="chip" title={thaiFor(v)}>{v}</span>)}
+          {sc.vocab.map((v) => <a key={v} className="chip" href={oxfordUrl(v)} target="_blank" rel="noopener noreferrer" title={`${thaiFor(v)} · เปิด Oxford`}>{v}</a>)}
         </div>
       </Card>
 

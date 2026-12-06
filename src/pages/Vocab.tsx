@@ -1,3 +1,4 @@
+import { oxfordUrl } from '../lib/oxford.ts';
 import { useMemo, useState } from 'react';
 import { VOCAB } from '../data/vocab';
 import { CATEGORIES, catName } from '../data/meta';
@@ -5,8 +6,6 @@ import { actions, useData } from '../lib/storage';
 import type { CategoryId } from '../types';
 import { ListenButton } from '../components/ui';
 
-/** Opens the word on Oxford Learner's Dictionaries (their site, their content: nothing is copied into this app). */
-const oxfordUrl = (en: string) => `https://www.oxfordlearnersdictionaries.com/search/english/?q=${encodeURIComponent(en.replace(/\s*\(.*\)/, ''))}`;
 
 export function Vocab() {
   const { favorites } = useData();

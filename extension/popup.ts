@@ -1,3 +1,4 @@
+import { oxfordUrl } from '../src/lib/oxford.ts';
 import { localCoach, stageDone } from '../src/lib/coach.ts';
 import { SCENARIOS } from '../src/data/scenarios.ts';
 import { STAGE_META, LEVELS } from '../src/data/meta.ts';
@@ -132,7 +133,7 @@ function questionCard(): HTMLElement {
   c.appendChild(row);
   c.appendChild(h('div', 'th', scenario.thai));
   const tags = h('div', 'tags');
-  scenario.vocab.slice(0, 5).forEach((w) => tags.appendChild(h('span', 'tag', w)));
+  scenario.vocab.slice(0, 5).forEach((w) => tags.appendChild(h('a', 'tag', w, { href: oxfordUrl(w), target: '_blank', title: 'เปิดใน Oxford' })));
   c.appendChild(tags);
   return c;
 }
