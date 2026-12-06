@@ -1,0 +1,117 @@
+import { useRef, useState } from 'react';
+import { actions, useData } from '../lib/storage';
+import { caps, micErrorMessage } from '../lib/speech';
+import { Card } from '../components/ui';
+
+export function Settings() {
+  const { settings, sessions, favorites } = useData();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [mic, setMic] = useState('');
+  const [aiTest, setAiTest] = useState('');
+  const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const doExport = () => {
+    const blob = new Blob([actions.exportJson()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `area-lab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setMsg({ ok: true, text: `ส่งออก ${sessions.length} เซสชันแล้ว` });
+  };
+  const doCopy = async () => {
+    try { await navigator.clipboard.writeText(actions.exportJson()); setMsg({ ok: true, text: 'คัดลอก JSON แล้ว' }); }
+    catch { setMsg({ ok: false, text: 'คัดลอกไม่สำเร็จ — ใช้ปุ่มดาวน์โหลดแทน' }); }
+  };
+  const doImport = async (f: File | undefined) => {
+    if (!f) return;
+    if (importMode === 'replace' && !window.confirm('แทนที่ข้อมูลปัจจุบันทั้งหมดด้วยไฟล์นี้?')) return;
+    const r = actions.importJson(await f.text(), importMode);
+    setMsg(r.ok ? { ok: true, text: `นำเข้าสำเร็จ (${importMode === 'merge' ? `เพิ่มใหม่ ${r.added}` : `${r.added}`} เซสชัน)` } : { ok: false, text: r.error ?? 'นำเข้าไม่สำเร็จ' });
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const testMic = async () => {
+    setMic('กำลังขอสิทธิ์…');
+    if (!window.isSecureContext) { setMic('❌ ' + micErrorMessage('insecure')); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setMic('❌ เบราว์เซอร์นี้ไม่รองรับการเข้าถึงไมโครโฟน'); return; }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+      setMic('✅ ไมโครโฟนพร้อมใช้งาน');
+    } catch (e) { setMic('❌ ' + micErrorMessage((e as Error).name)); }
+  };
+
+  const testAi = async () => {
+    setAiTest('กำลังทดสอบ…');
+    try {
+      const r = await fetch(settings.aiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: 'ping', level: 1, mode: 'stage', answers: { answer: 'Yes, we can.', reason: '', example: '', action: '' }, evaluated: ['answer'], durationSec: 3, language: 'th' }) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      setAiTest(j && typeof j === 'object' ? '✅ เชื่อมต่อได้ และตอบกลับเป็น JSON' : '⚠️ ตอบกลับไม่ใช่ JSON ที่ใช้ได้');
+    } catch (e) { setAiTest(`❌ ${(e as Error).message} (ตรวจ URL และ CORS ของเซิร์ฟเวอร์)`); }
+  };
+
+  const yn = (b: boolean) => (b ? '✅ รองรับ' : '❌ ไม่รองรับ');
+  return (
+    <div className="page">
+      <h2 className="h2">ตั้งค่า</h2>
+
+      <Card>
+        <h3 className="h3">การพูดและเสียง</h3>
+        <label className="field"><span>ภาษาที่ใช้ถอดเสียง</span>
+          <select value={settings.recognitionLang} onChange={(e) => actions.setSettings({ recognitionLang: e.target.value as 'en-US' | 'en-GB' })}>
+            <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+          </select>
+        </label>
+        <label className="field"><span>ความเร็วเสียงอ่าน: {settings.speechRate.toFixed(2)}x</span>
+          <input type="range" min="0.6" max="1.2" step="0.05" value={settings.speechRate} onChange={(e) => actions.setSettings({ speechRate: Number(e.target.value) })} />
+        </label>
+        <label className="check"><input type="checkbox" checked={settings.recordAudio} onChange={(e) => actions.setSettings({ recordAudio: e.target.checked })} /> บันทึกเสียงเพื่อเล่นซ้ำ (บน iPhone อาจรบกวนการถอดเสียง — ปิดไว้เป็นค่าเริ่มต้น)</label>
+        <label className="check"><input type="checkbox" checked={settings.showSamples} onChange={(e) => actions.setSettings({ showSamples: e.target.checked })} /> แสดงปุ่มประโยคตัวอย่างระหว่างฝึก</label>
+        <button className="btn" onClick={testMic}>🎤 ทดสอบไมโครโฟน</button>
+        {mic && <p className="xs">{mic}</p>}
+        <ul className="caps">
+          <li>ถอดเสียง (Speech Recognition): {yn(caps.recognition)}</li>
+          <li>บันทึกเสียง (MediaRecorder): {yn(caps.recorder)}</li>
+          <li>เสียงอ่าน (Speech Synthesis): {yn(caps.tts)}</li>
+          <li>HTTPS / localhost: {yn(caps.secure)}</li>
+          <li>ติดตั้งเป็นแอป: {caps.standalone ? '✅ เปิดจากไอคอนหน้าจอโฮม' : 'ยังไม่ได้ติดตั้ง'}</li>
+        </ul>
+      </Card>
+
+      <Card>
+        <h3 className="h3">AI Coach (ไม่บังคับ)</h3>
+        <p className="muted xs">ปกติแอปประเมินด้วยกฎในเครื่อง (ฟรี ไม่ต้องต่ออินเทอร์เน็ต) หากมีเซิร์ฟเวอร์ของคุณเองที่เรียก AI ให้ใส่ URL ที่นี่ — <b>ห้ามใส่ API key ในแอป</b> ให้เก็บคีย์ไว้ที่เซิร์ฟเวอร์เท่านั้น (ดูรูปแบบ request/response ใน README)</p>
+        <label className="field"><span>Endpoint URL (HTTPS)</span>
+          <input type="url" inputMode="url" placeholder="https://your-server.example.com/api/coach" value={settings.aiEndpoint} onChange={(e) => actions.setSettings({ aiEndpoint: e.target.value.trim() })} />
+        </label>
+        <label className="check"><input type="checkbox" checked={settings.useAi} disabled={!settings.aiEndpoint} onChange={(e) => actions.setSettings({ useAi: e.target.checked })} /> ใช้ AI ประเมินเมื่อพร้อม (ล้มเหลวแล้วสลับเป็นกฎในเครื่องอัตโนมัติ)</label>
+        <button className="btn" disabled={!settings.aiEndpoint} onClick={testAi}>ทดสอบการเชื่อมต่อ</button>
+        {aiTest && <p className="xs">{aiTest}</p>}
+        <p className="muted xs">⚠️ เมื่อเปิดใช้ คำตอบที่คุณพูดจะถูกส่งไปยังเซิร์ฟเวอร์ที่คุณระบุ</p>
+      </Card>
+
+      <Card>
+        <h3 className="h3">สำรองและกู้คืนข้อมูล</h3>
+        <p className="muted xs">ข้อมูลเก็บในเครื่องนี้เท่านั้น ({sessions.length} เซสชัน, {favorites.length} คำโปรด) — Safari กับแอปที่ติดตั้งบนหน้าจอโฮม<b>ไม่ใช้ข้อมูลร่วมกัน</b> ควรสำรองเป็นระยะ ไฟล์สำรองไม่รวมไฟล์เสียง</p>
+        <div className="row wrap">
+          <button className="btn primary" onClick={doExport}>⬇ ดาวน์โหลด JSON</button>
+          <button className="btn" onClick={doCopy}>📋 คัดลอก JSON</button>
+        </div>
+        <div className="seg sm">
+          <button className={importMode === 'merge' ? 'on' : ''} onClick={() => setImportMode('merge')}>นำเข้าแบบรวม</button>
+          <button className={importMode === 'replace' ? 'on' : ''} onClick={() => setImportMode('replace')}>นำเข้าแบบแทนที่</button>
+        </div>
+        <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => doImport(e.target.files?.[0])} />
+        {msg && <p className={`xs ${msg.ok ? 'okm' : 'errm'}`} role="status">{msg.text}</p>}
+        <hr />
+        <button className="btn danger" onClick={() => { if (window.confirm('ลบข้อมูลทั้งหมด (ประวัติ คำโปรด การตั้งค่า)? ไม่สามารถกู้คืนได้ — แนะนำให้สำรองก่อน')) { actions.reset(); setMsg({ ok: true, text: 'ลบข้อมูลทั้งหมดแล้ว' }); } }}>ลบข้อมูลทั้งหมด</button>
+      </Card>
+      <p className="muted xs center-t">AREA Speaking Lab v0.1</p>
+    </div>
+  );
+}

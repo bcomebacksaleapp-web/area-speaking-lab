@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const w = window as any;
+const NativeSR: any = w.SpeechRecognition || w.webkitSpeechRecognition;
+/** `window.__AREA_SR_MOCK__` lets automated tests inject a fake recognizer. */
+const getSR = (): any => w.__AREA_SR_MOCK__ || NativeSR;
+
+export const caps = {
+  get recognition() { return !!getSR(); },
+  recorder: typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia,
+  tts: 'speechSynthesis' in window,
+  secure: window.isSecureContext,
+  standalone: (navigator as any).standalone === true || window.matchMedia?.('(display-mode: standalone)').matches,
+};
+
+export function micErrorMessage(code: string): string {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน — กรุณาอนุญาตในเบราว์เซอร์ (iPhone: ตั้งค่า › Safari › ไมโครโฟน หรือแตะ "aA" ที่แถบที่อยู่ › การตั้งค่าเว็บไซต์) แล้วลองใหม่ หรือพิมพ์คำตอบแทนได้';
+    case 'audio-capture':
+    case 'NotFoundError':
+      return 'ไม่พบไมโครโฟนในอุปกรณ์นี้ — ตรวจสอบการเชื่อมต่อ หรือพิมพ์คำตอบแทนได้';
+    case 'NotReadableError':
+      return 'ไมโครโฟนถูกใช้งานโดยแอปอื่นอยู่ — ปิดแอปนั้นแล้วลองใหม่';
+    case 'network':
+      return 'การถอดเสียงต้องใช้อินเทอร์เน็ต (บริการของเบราว์เซอร์) — ตรวจสอบการเชื่อมต่อแล้วลองใหม่';
+    case 'insecure':
+      return 'ไมโครโฟนใช้ได้เฉพาะหน้าเว็บ HTTPS หรือ localhost เท่านั้น';
+    case 'language-not-supported':
+      return 'เบราว์เซอร์ไม่รองรับภาษานี้สำหรับการถอดเสียง';
+    default:
+      return `ไม่สามารถเริ่มการบันทึกเสียงได้ (${code})`;
+  }
+}
+
+export interface RecDone {
+  seconds: number;
+  audioUrl?: string;
+}
+export interface StartOpts {
+  onText: (finalChunk: string) => void;
+  onDone: (r: RecDone) => void;
+}
+
+/** Records the microphone, transcribes with the Web Speech API when available, and times the take. */
+export function useRecorder(cfg: { lang: string; recordAudio: boolean; maxSeconds?: number }) {
+  const [active, setActive] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [interim, setInterim] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const recRef = useRef<any>(null);
+  const mediaRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const wantRef = useRef(false);
+  const startedAt = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
+  const optsRef = useRef<StartOpts | null>(null);
+  const cfgRef = useRef(cfg);
+  cfgRef.current = cfg;
+  const chunks = useRef<Blob[]>([]);
+
+  const cleanup = useCallback(() => {
+    wantRef.current = false;
+    window.clearInterval(timer.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    try { recRef.current?.abort?.(); } catch { /* ignore */ }
+    recRef.current = null;
+    setInterim('');
+    setActive(false);
+  }, []);
+
+  const stop = useCallback(() => {
+    if (!wantRef.current) { cleanup(); return; }
+    wantRef.current = false;
+    window.clearInterval(timer.current);
+    const secs = (Date.now() - startedAt.current) / 1000;
+    setSeconds(secs);
+    const opts = optsRef.current;
+    const finish = (audioUrl?: string) => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      setActive(false);
+      setInterim('');
+      opts?.onDone({ seconds: secs, audioUrl });
+    };
+    try { recRef.current?.stop?.(); } catch { /* ignore */ }
+    const mr = mediaRef.current;
+    mediaRef.current = null;
+    if (mr && mr.state !== 'inactive') {
+      mr.onstop = () => {
+        const blob = new Blob(chunks.current, { type: mr.mimeType || 'audio/mp4' });
+        finish(blob.size ? URL.createObjectURL(blob) : undefined);
+      };
+      try { mr.stop(); } catch { finish(); }
+    } else finish();
+  }, [cleanup]);
+
+  const start = useCallback(async (opts: StartOpts) => {
+    if (wantRef.current) return;
+    setError(null);
+    if (!window.isSecureContext) { setError(micErrorMessage('insecure')); return; }
+    optsRef.current = opts;
+    wantRef.current = true;
+    chunks.current = [];
+    let started = false;
+
+    // 1) speech recognition (transcript)
+    if (caps.recognition) {
+      try {
+        const rec = new (getSR())();
+        rec.lang = cfgRef.current.lang;
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.onresult = (e: any) => {
+          let live = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const r = e.results[i];
+            if (r.isFinal) optsRef.current?.onText(String(r[0].transcript).trim());
+            else live += r[0].transcript;
+          }
+          setInterim(live);
+        };
+        rec.onerror = (e: any) => {
+          if (e.error === 'no-speech' || e.error === 'aborted') return;
+          setError(micErrorMessage(e.error));
+          // fatal: nothing was recorded, so reset without reporting a take
+          if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) cleanup();
+        };
+        rec.onend = () => {
+          // browsers end recognition on silence; restart while the user is still recording
+          if (wantRef.current) {
+            try { rec.start(); } catch { /* already started */ }
+          }
+        };
+        rec.start();
+        recRef.current = rec;
+        started = true;
+      } catch (e: any) {
+        setError(micErrorMessage(e?.name || 'unknown'));
+      }
+    }
+
+    // 2) audio recording for replay (optional, may conflict with recognition on iOS)
+    if (caps.recorder && cfgRef.current.recordAudio) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!wantRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
+        streamRef.current = stream;
+        const mr = new MediaRecorder(stream);
+        mr.ondataavailable = (ev) => ev.data.size && chunks.current.push(ev.data);
+        mr.start();
+        mediaRef.current = mr;
+        started = true;
+      } catch (e: any) {
+        const denied = ['NotAllowedError', 'SecurityError', 'NotFoundError'].includes(e?.name);
+        if (!started || denied) { setError(micErrorMessage(e?.name || 'unknown')); cleanup(); return; }
+        setError(micErrorMessage(e?.name || 'unknown') + ' (ยังถอดเสียงได้ แต่จะไม่มีเสียงให้เล่นซ้ำ)');
+      }
+    } else mediaRef.current = null;
+    if (!wantRef.current) { cleanup(); return; } // an error handler already ended this take
+
+    // 3) timer (works even when nothing else is supported: user types the answer)
+    startedAt.current = Date.now();
+    setSeconds(0);
+    setActive(true);
+    timer.current = window.setInterval(() => {
+      const s = (Date.now() - startedAt.current) / 1000;
+      setSeconds(s);
+      const max = cfgRef.current.maxSeconds;
+      if (max && s >= max) stop();
+    }, 200);
+  }, [cleanup, stop]);
+
+  useEffect(() => () => {
+    wantRef.current = false;
+    window.clearInterval(timer.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    try { recRef.current?.abort?.(); } catch { /* ignore */ }
+  }, []);
+
+  return { active, seconds, interim, error, setError, start, stop };
+}
+
+/** Text-to-speech helper */
+export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => void) {
+  if (!caps.tts) return false;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  u.rate = rate;
+  const v = synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
+  if (v) u.voice = v;
+  u.onend = () => onEnd?.();
+  u.onerror = () => onEnd?.();
+  synth.speak(u);
+  return true;
+}
+export const stopSpeaking = () => caps.tts && window.speechSynthesis.cancel();

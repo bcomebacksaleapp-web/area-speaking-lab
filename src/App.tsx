@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { Dashboard } from './pages/Dashboard';
+import { Library, filterScenarios, type Config } from './pages/Library';
+import { Practice } from './pages/Practice';
+import { Vocab } from './pages/Vocab';
+import { Progress } from './pages/Progress';
+import { Settings } from './pages/Settings';
+import { SCENARIOS } from './data/scenarios';
+import type { PracticeMode, Scenario, Stage } from './types';
+import { STAGES } from './types';
+
+type Tab = 'home' | 'library' | 'vocab' | 'progress' | 'settings';
+const TABS: { id: Tab; icon: string; label: string }[] = [
+  { id: 'home', icon: '🏠', label: 'หน้าหลัก' },
+  { id: 'library', icon: '🏗️', label: 'สถานการณ์' },
+  { id: 'vocab', icon: '📖', label: 'คำศัพท์' },
+  { id: 'progress', icon: '📈', label: 'ความก้าวหน้า' },
+  { id: 'settings', icon: '⚙️', label: 'ตั้งค่า' },
+];
+
+interface Run { scenario: Scenario; mode: PracticeMode; stage: Stage; key: number }
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>('home');
+  const [config, setConfig] = useState<Config>({ mode: 'full', stage: 'answer', level: 0, cat: 'all' });
+  const [run, setRun] = useState<Run | null>(null);
+  const [review, setReview] = useState<string | null>(null);
+
+  const begin = (scenario: Scenario, mode = config.mode, stage = config.stage) => {
+    setRun({ scenario, mode, stage, key: Date.now() });
+  };
+  const randomScenario = (c: Config, avoid?: string) => {
+    const pool = filterScenarios(c).filter((s) => s.id !== avoid);
+    return pick(pool.length ? pool : SCENARIOS);
+  };
+  const fromDashboard = (m: PracticeMode | 'random') => {
+    const mode: PracticeMode = m === 'random' ? 'full' : m;
+    const c = { ...config, mode, stage: mode === 'stage' ? pick(STAGES) : config.stage };
+    setConfig(c);
+    begin(randomScenario(c), mode, c.stage);
+  };
+
+  if (run) {
+    return (
+      <Practice
+        key={run.key}
+        scenario={run.scenario}
+        mode={run.mode}
+        stage={run.mode === 'stage' ? run.stage : undefined}
+        onExit={() => setRun(null)}
+        onNext={() => begin(randomScenario(config, run.scenario.id), run.mode, run.stage)}
+      />
+    );
+  }
+
+  const go = (t: Tab) => { setTab(t); if (t !== 'progress') setReview(null); window.scrollTo(0, 0); };
+  return (
+    <div className="shell">
+      <nav className="nav" aria-label="เมนูหลัก">
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+            <span>{t.icon}</span><small>{t.label}</small>
+          </button>
+        ))}
+      </nav>
+      <main className="main">
+        {tab === 'home' && <Dashboard onStart={fromDashboard} onReview={(id) => { setReview(id); go('progress'); setReview(id); }} onGoLibrary={() => go('library')} onGoProgress={() => go('progress')} />}
+        {tab === 'library' && <Library config={config} setConfig={setConfig} onStart={(s) => begin(s)} onRandom={() => begin(randomScenario(config))} />}
+        {tab === 'vocab' && <Vocab />}
+        {tab === 'progress' && <Progress openId={review} onOpen={setReview} />}
+        {tab === 'settings' && <Settings />}
+      </main>
+    </div>
+  );
+}

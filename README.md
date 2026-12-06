@@ -1,0 +1,103 @@
+# AREA Speaking Lab
+
+Mobile-first PWA for practising workplace English speaking with the **AREA** framework
+(**A**nswer · **R**eason · **E**xample · **A**ction), aimed at Thai construction professionals.
+UI is Thai; practice content is English.
+
+## Run
+
+```bash
+npm install
+npm run dev        # http://localhost:5173  (microphone works on localhost / HTTPS only)
+npm run build      # type-check + production build into dist/
+npm run preview    # serve the production build
+npm test           # coach / data unit tests (Node >= 22.6)
+```
+
+Stack: React 19 + TypeScript + Vite. Runtime dependencies are only `react` and `react-dom`;
+charts, routing, the service worker and storage are hand-written.
+
+## Features by phase
+
+| Phase | Status | What |
+|---|---|---|
+| 1 | ✅ | Dashboard (sessions, minutes, streak, avg score, AREA completion, charts, recent history) and the AREA engine: full A-R-E-A, one stage, random question, timed challenge (20/30/45/60 s per stage by level). The four answers are combined into one response. |
+| 2 | ✅ | Start/stop recording with live timer, Web Speech API transcription with interim text, editable transcript, replay of recorded audio, clear & retry, mic-permission and unsupported-browser handling. |
+| 3 | ✅ | Coach: 25 pts each for AREA structure, grammar, vocabulary, clarity; Thai explanations, grammar corrections, better sentences, missing AREA parts, recommended vocabulary, suggested full answer. Local rule-based by default; optional backend. |
+| 4 | ✅ | 36 scenarios in 5 categories / 4 levels (English question, Thai translation, vocabulary, AREA sample sequence) and a searchable bank of ~150 English–Thai terms with IPA, example sentence, category and favourites. |
+| 5 | ✅ | Progress charts (score over time, per-category averages, minutes), session review & delete, JSON export / import (merge or replace), PWA manifest + offline service worker. |
+
+## Speech support (be honest about the browser)
+
+| Feature | Safari iOS | Chrome / Edge desktop | Firefox |
+|---|---|---|---|
+| Speech-to-text (`SpeechRecognition`) | yes (needs internet; Siri/Dictation enabled) | yes (needs internet) | **no** — type the answer |
+| Audio recording (`MediaRecorder`) | yes | yes | yes |
+| Text-to-speech | yes | yes | yes |
+
+The app never pretends recognition works: when unavailable it shows a warning and the mic button
+only records/times; the transcript box stays editable so users can type.
+**Audio replay is OFF by default on iOS** (Settings → "บันทึกเสียงเพื่อเล่นซ้ำ") because running
+`MediaRecorder` and `SpeechRecognition` at once is unreliable on iPhone Safari.
+
+## Optional AI coach (never put keys in the frontend)
+
+Settings → AI Coach → enter *your own* backend URL and enable. The frontend sends only to that URL;
+the backend holds the API key and calls any model.
+
+```http
+POST <endpoint>
+{ "question": "...", "level": 1-4, "mode": "full|stage|timed",
+  "answers": {"answer":"","reason":"","example":"","action":""},
+  "evaluated": ["answer","reason","example","action"], "durationSec": 42, "language": "th" }
+```
+
+Response (all fields optional; invalid or missing ones fall back to the local result):
+
+```json
+{ "scores": {"structure": 20, "grammar": 18, "vocabulary": 15, "clarity": 22},
+  "grammar": [{"wrong": "we was", "right": "we were", "thai": "..."}],
+  "betterSentences": [{"original": "...", "better": "...", "thai": "..."}],
+  "vocabulary": [{"word": "root cause", "thai": "สาเหตุที่แท้จริง"}],
+  "notes": ["Thai explanation ..."],
+  "suggested": "A natural complete English answer." }
+```
+
+The endpoint needs CORS enabled for the app's origin. On any failure the app falls back to local
+feedback and says so.
+
+## Data
+
+All data lives in `localStorage` (`area-speaking-lab/v1`): sessions (date, question, the four answers,
+transcript, duration, score, feedback), favourites and settings. Recorded audio is **not** persisted or
+exported (kept in memory for replay during the current session only).
+**Safari and the installed Home-Screen app have separate storage** — back up with Settings → JSON export.
+
+## Install on iPhone
+
+Host `dist/` on any HTTPS static host (GitHub Pages works: all paths are relative), open in **Safari** →
+Share → Add to Home Screen. Microphone on iOS requires HTTPS.
+
+## Code map
+
+```
+src/lib/coach.ts     rule-based evaluation, grammar rules, optional AI call + response validation
+src/lib/speech.ts    useRecorder (recognition + MediaRecorder + timer), text-to-speech, error messages
+src/lib/storage.ts   localStorage store, import/export validation
+src/lib/stats.ts     streak, completion rate, aggregates
+src/data/            scenarios, vocabulary, category/level/stage metadata
+src/pages/           Dashboard, Library (scenarios), Practice (engine), Vocab, Progress/Review, Settings
+public/sw.js         network-first service worker (bump VERSION on release)
+scripts/coach.test.ts
+```
+
+## Testing status
+
+Verified in a desktop browser (375 px emulation): full flow, timed auto-stop, recording state machine
+(with a mocked recognizer), permission-denied handling, vocab search, favourites, review/delete,
+export/import round trip, production build, manifest + files. **Not verified:** real microphone
+transcription, behaviour on a physical iPhone, service-worker offline mode (the embedded test browser
+cannot register any service worker, not even an empty one).
+
+Known limits: the local grammar checker only catches ~25 common patterns (it is a coach, not a
+parser); speech recognition accuracy depends on the browser.

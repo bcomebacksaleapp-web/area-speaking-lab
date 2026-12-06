@@ -1,0 +1,84 @@
+import type { Feedback } from '../types';
+import { HBars } from './charts';
+import { ListenButton, ScoreRing } from './ui';
+
+const STAGE_LABEL = { answer: 'A · Answer', reason: 'R · Reason', example: 'E · Example', action: 'A · Action' } as const;
+
+export function FeedbackView({ fb }: { fb: Feedback }) {
+  const partial = fb.evaluated.length < 4;
+  return (
+    <div className="fb">
+      <div className="fb-top">
+        <ScoreRing value={fb.total} />
+        <div className="fb-scores">
+          <HBars
+            rows={[
+              { label: 'โครงสร้าง AREA', value: fb.scores.structure, max: 25, color: 'var(--a1)' },
+              { label: 'ไวยากรณ์', value: fb.scores.grammar, max: 25, color: 'var(--r)' },
+              { label: 'คำศัพท์', value: fb.scores.vocabulary, max: 25, color: 'var(--e)' },
+              { label: 'ความชัดเจน', value: fb.scores.clarity, max: 25, color: 'var(--a2)' },
+            ]}
+          />
+          <p className="muted xs">
+            {fb.source === 'ai' ? '✨ ประเมินโดย AI (ผ่านเซิร์ฟเวอร์ของคุณ)' : '🧮 ประเมินด้วยกฎในเครื่อง (ไม่ใช่ AI) — เป็นแนวทางเบื้องต้น'}
+            {partial && ' · ฝึกทีละส่วน: ประเมินเฉพาะส่วนที่ฝึก'}
+          </p>
+        </div>
+      </div>
+
+      {fb.missing.length > 0 && (
+        <section className="fb-sec warn">
+          <h4>ส่วน AREA ที่ยังขาด</h4>
+          <div className="chips">{fb.missing.map((m) => <span key={m} className="chip miss">{STAGE_LABEL[m]}</span>)}</div>
+        </section>
+      )}
+
+      {fb.notes.length > 0 && (
+        <section className="fb-sec">
+          <h4>ข้อสังเกต</h4>
+          <ul>{fb.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+        </section>
+      )}
+
+      {fb.grammar.length > 0 && (
+        <section className="fb-sec">
+          <h4>แก้ไวยากรณ์ ({fb.grammar.length})</h4>
+          {fb.grammar.map((g, i) => (
+            <div key={i} className="fix">
+              <div><s>{g.wrong}</s> <span className="arrow">→</span> <b>{g.right}</b></div>
+              <p className="muted xs">{g.thai}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {fb.betterSentences.length > 0 && (
+        <section className="fb-sec">
+          <h4>ประโยคที่ดีขึ้น</h4>
+          {fb.betterSentences.map((b, i) => (
+            <div key={i} className="better">
+              <div className="muted xs">คุณพูด: “{b.original}”</div>
+              <div className="good">“{b.better}” <ListenButton text={b.better} label="" small /></div>
+              <p className="muted xs">{b.thai}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {fb.vocabulary.length > 0 && (
+        <section className="fb-sec">
+          <h4>คำศัพท์แนะนำ</h4>
+          <div className="chips">
+            {fb.vocabulary.map((v) => <span key={v.word} className="chip"><b>{v.word}</b> · {v.thai}</span>)}
+          </div>
+        </section>
+      )}
+
+      <section className="fb-sec model">
+        <h4>คำตอบตัวอย่างที่สมบูรณ์</h4>
+        <p className="en-text">{fb.suggested}</p>
+        <ListenButton text={fb.suggested} label="ฟังคำตอบตัวอย่าง" />
+      </section>
+    </div>
+  );
+}

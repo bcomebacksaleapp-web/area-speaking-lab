@@ -1,0 +1,53 @@
+import { useMemo, useState } from 'react';
+import { VOCAB } from '../data/vocab';
+import { CATEGORIES, catName } from '../data/meta';
+import { actions, useData } from '../lib/storage';
+import type { CategoryId } from '../types';
+import { ListenButton } from '../components/ui';
+
+export function Vocab() {
+  const { favorites } = useData();
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState<CategoryId | 'all' | 'fav'>('all');
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return VOCAB.filter((v) => (cat === 'all' ? true : cat === 'fav' ? favorites.includes(v.en) : v.cat === cat))
+      .filter((v) => !t || v.en.toLowerCase().includes(t) || v.th.includes(t) || v.example.toLowerCase().includes(t))
+      .sort((a, b) => a.en.localeCompare(b.en));
+  }, [q, cat, favorites]);
+
+  return (
+    <div className="page">
+      <h2 className="h2">คลังคำศัพท์</h2>
+      <p className="muted">{VOCAB.length} คำ · ค้นหาได้ทั้งอังกฤษและไทย · ⭐ {favorites.length} คำโปรด</p>
+      <input className="search" type="search" placeholder="ค้นหา เช่น concrete หรือ คอนกรีต" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="pills" role="tablist">
+        <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>ทั้งหมด</button>
+        <button className={cat === 'fav' ? 'on' : ''} onClick={() => setCat('fav')}>⭐ โปรด</button>
+        {CATEGORIES.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.icon} {c.th}</button>)}
+      </div>
+      <ul className="vlist">
+        {list.map((v) => {
+          const fav = favorites.includes(v.en);
+          return (
+            <li key={v.en} className="card vitem">
+              <div className="v-top">
+                <div>
+                  <b className="v-en">{v.en}</b> <span className="pron">{v.pron}</span>
+                  <div className="v-th">{v.th}</div>
+                </div>
+                <button className={`star ${fav ? 'on' : ''}`} onClick={() => actions.toggleFavorite(v.en)} aria-pressed={fav} aria-label={fav ? `เอา ${v.en} ออกจากคำโปรด` : `เพิ่ม ${v.en} เป็นคำโปรด`}>{fav ? '★' : '☆'}</button>
+              </div>
+              <div className="v-ex">“{v.example}”</div>
+              <div className="row between">
+                <span className="chip">{catName(v.cat).icon} {catName(v.cat).th}</span>
+                <span className="row"><ListenButton text={v.en} label="คำ" small /><ListenButton text={v.example} label="ประโยค" small /></span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {list.length === 0 && <p className="muted center-t">{cat === 'fav' ? 'ยังไม่มีคำโปรด — กดดาวที่คำศัพท์เพื่อบันทึก' : 'ไม่พบคำศัพท์'}</p>}
+    </div>
+  );
+}
