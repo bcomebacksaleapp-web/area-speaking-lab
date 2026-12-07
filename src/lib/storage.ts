@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import type { AppData, Session, Settings } from '../types';
+import type { AppData, Session, Settings, StampMap, VocabStamps } from '../types';
 import { mergeRemote } from './merge';
+import { applyStamps, emptyStamps, mergeStamps, stampDiff, vocabKey } from './sharedVocab';
+import { VOCAB } from '../data/vocab';
+
+const DISPLAY = new Map(VOCAB.map((v) => [vocabKey(v.en), v.en]));
+const display = (k: string) => DISPLAY.get(k);
 
 const KEY = 'area-speaking-lab/v1';
 
@@ -42,6 +47,10 @@ export function normalize(x: unknown): AppData | null {
     favorites: Array.isArray(o.favorites) ? o.favorites.filter((f) => typeof f === 'string') : [],
     favoritesAt: typeof o.favoritesAt === 'string' ? o.favoritesAt : undefined,
     deleted: o.deleted && typeof o.deleted === 'object' ? (o.deleted as Record<string, string>) : {},
+    known: Array.isArray(o.known) ? o.known.filter((f) => typeof f === 'string') : [],
+    vocabStamps: o.vocabStamps && typeof o.vocabStamps === 'object'
+      ? { known: { ...(o.vocabStamps.known ?? {}) }, fav: { ...(o.vocabStamps.fav ?? {}) } }
+      : emptyStamps(),
     settings: { ...defaultSettings, ...(o.settings ?? {}) },
   };
 }
@@ -88,14 +97,55 @@ export const actions = {
   },
   toggleFavorite(word: string) {
     const has = state.favorites.includes(word);
-    commit({ ...state, favorites: has ? state.favorites.filter((w) => w !== word) : [...state.favorites, word], favoritesAt: now() });
+    const t = now();
+    const st = state.vocabStamps ?? emptyStamps();
+    commit({
+      ...state,
+      favorites: has ? state.favorites.filter((w) => w !== word) : [...state.favorites, word],
+      favoritesAt: t,
+      vocabStamps: { ...st, fav: { ...st.fav, [vocabKey(word)]: { v: !has, t } } },
+    });
+  },
+  /** mark / unmark a term as learned (shared with SITE VOCAB) */
+  toggleKnown(word: string) {
+    const known = state.known ?? [];
+    const has = known.includes(word);
+    const t = now();
+    const st = state.vocabStamps ?? emptyStamps();
+    commit({
+      ...state,
+      known: has ? known.filter((w) => w !== word) : [...known, word],
+      vocabStamps: { ...st, known: { ...st.known, [vocabKey(word)]: { v: !has, t } } },
+    });
+  },
+  /** progress from users/{uid}/shared/vocab (written by this app on other devices or by SITE VOCAB) */
+  applySharedVocab(remote: Partial<Record<keyof VocabStamps, StampMap>>) {
+    const st = state.vocabStamps ?? emptyStamps();
+    const k = mergeStamps(st.known, remote.known);
+    const f = mergeStamps(st.fav, remote.fav);
+    const same = (a: StampMap, b: StampMap) => Object.keys(a).length === Object.keys(b).length && Object.keys(b).every((x) => a[x] === b[x]);
+    if (same(st.known, k.merged) && same(st.fav, f.merged)) return;
+    const favorites = f.changed.length ? applyStamps(state.favorites, f.merged, f.changed, display) : state.favorites;
+    const known = k.changed.length ? applyStamps(state.known ?? [], k.merged, k.changed, display) : state.known ?? [];
+    commit({
+      ...state,
+      favorites,
+      known,
+      // a favourite change from the shared doc is also passed on to this app's own meta/favorites
+      ...(f.changed.length ? { favoritesAt: now() } : {}),
+      vocabStamps: { known: k.merged, fav: f.merged },
+    });
   },
   /** apply data that came from the cloud (does not touch updatedAt, so it is not pushed back) */
   applyRemote(sessions: Session[], deletes: { id: string; at: string }[], fav?: { list: string[]; at: string }) {
     const m = mergeRemote({ sessions: state.sessions, deleted: state.deleted ?? {} }, { sessions, deletes });
     const favNewer = fav && (state.favoritesAt ?? '') < fav.at;
     if (!m.changed && !favNewer) return;
-    commit({ ...state, sessions: m.sessions, deleted: m.deleted, ...(favNewer ? { favorites: fav!.list, favoritesAt: fav!.at } : {}) });
+    const st = state.vocabStamps ?? emptyStamps();
+    commit({
+      ...state, sessions: m.sessions, deleted: m.deleted,
+      ...(favNewer ? { favorites: fav!.list, favoritesAt: fav!.at, vocabStamps: { ...st, fav: { ...st.fav, ...stampDiff(state.favorites, fav!.list, fav!.at) } } } : {}),
+    });
   },
   setSettings(p: Partial<Settings>) {
     commit({ ...state, settings: { ...state.settings, ...p } });

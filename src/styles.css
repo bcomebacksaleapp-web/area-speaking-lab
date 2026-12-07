@@ -130,6 +130,9 @@ select, .search, .field input, .ans, input[type=url] { width: 100%; min-height: 
 .v-top { display: flex; justify-content: space-between; gap: 8px; } .v-en { font-size: 18px; } .pron { color: var(--mute); font-size: 13px; margin-left: 4px; } .v-th { font-size: 15px; color: #334155; }
 .v-ex { font-size: 14px; font-style: italic; color: #475569; }
 .star { width: 44px; height: 44px; border: 0; background: none; font-size: 26px; color: #cbd5e1; flex: none; } .star.on { color: #f59e0b; }
+.known { min-height: 36px; border-radius: 999px; border: 1.5px solid #cbd5e1; background: none; padding: 0 10px; font-size: 13px; font-weight: 600; color: #64748b; flex: none; white-space: nowrap; }
+.known.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+.v-read { font-size: 14px; color: #475569; margin-top: 2px; }
 
 /* ---- practice */
 .p-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: var(--sat); background: var(--bg); padding: 4px 0; z-index: 5; }

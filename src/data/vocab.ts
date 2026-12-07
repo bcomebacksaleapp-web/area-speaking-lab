@@ -1,10 +1,12 @@
 import type { CategoryId, VocabItem } from '../types';
 import { VOCAB_MORE } from './vocab2.ts';
+import { VOCAB_SITE, SITE_READINGS } from './vocabSite.ts';
+import { vocabKey } from '../lib/sharedVocab.ts';
 
 type T = [string, string, string, string];
 const mk = (cat: CategoryId, rows: T[]): VocabItem[] => rows.map(([en, th, pron, example]) => ({ en, th, pron, example, cat }));
 
-export const VOCAB: VocabItem[] = [
+const BASE: VocabItem[] = [
   ...VOCAB_MORE,
   ...mk('site', [
     ['progress', 'ความคืบหน้า', '/ˈprɑːɡres/', 'The progress this week is good.'],
@@ -178,3 +180,16 @@ export const VOCAB: VocabItem[] = [
     ['permit', 'ใบอนุญาต', '/ˈpɜːrmɪt/', 'You need a permit to start the work.'],
   ]),
 ];
+
+/** All terms: this app's own list plus SITE VOCAB's terms (deduplicated by lower-case English), with Thai readings attached. */
+export const VOCAB: VocabItem[] = (() => {
+  const seen = new Set<string>();
+  const out: VocabItem[] = [];
+  for (const v of [...BASE, ...VOCAB_SITE]) {
+    const k = vocabKey(v.en);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(SITE_READINGS[k] && !v.reading ? { ...v, reading: SITE_READINGS[k], shared: true } : v);
+  }
+  return out;
+})();

@@ -101,6 +101,25 @@ Layout: `users/{uid}/sessions/{id}` and `users/{uid}/meta/favorites`. Merge = ne
 deletions travel as tombstones (`src/lib/merge.ts`, unit-tested). Status: merge/planning logic and config parsing are tested;
 **the live Firebase connection and Google sign-in (especially from the iPhone Home-Screen app) are untested** until a project is configured.
 
+## Shared vocabulary with SITE VOCAB
+
+AREA Speaking Lab and **SITE VOCAB** (the construction flashcard app: daily lessons, flashcards, Thai readings, streak) share
+one word bank and one learning progress.
+
+- **Word bank:** `src/data/vocabSite.ts` adds SITE VOCAB's 144 terms that AREA did not have (IPA written for this app, Thai
+  reading from SITE VOCAB), plus Thai readings for the 64 terms both apps already had. Filter **🦺 SITE VOCAB** on the vocab page.
+  SITE VOCAB in turn ships AREA's 287 other terms (its Thai readings for those are generated from AREA's IPA).
+  New terms have no pre-generated voice clip yet, so they use the device voice.
+- **Progress:** favourites (⭐) and **✓ จำได้แล้ว** sync through `users/{uid}/shared/vocab`
+  `{ known: {term: {v, t}}, fav: {term: {v, t}} }` (term = lower-case English, newest `t` wins per term, written with
+  `merge: true` so two apps writing different terms never overwrite each other). Logic in `src/lib/sharedVocab.ts`,
+  tested in `scripts/sharedVocab.test.ts`.
+- **Requirement:** both apps use the **same Firebase project** and sign in with the **same Google account** (same uid). The
+  owner-only Rules (`match /{document=**}`) already cover the new path.
+- **Not shared:** sessions/scores (AREA), daily lessons, streak and recordings (SITE VOCAB).
+- Status: merge logic unit-tested and the vocab page checked in a browser; the live two-app sync is **untested** until both
+  apps point at a real Firebase project.
+
 ## Thai male voices (pre-generated clips)
 
 Web Speech cannot give a Thai **male** voice on iPhone (iOS ships only the female voice "Kanya"). So the app ships

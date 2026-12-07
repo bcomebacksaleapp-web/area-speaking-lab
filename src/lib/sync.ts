@@ -4,6 +4,8 @@ import type { Session } from '../types';
 import { firebaseConfig } from '../firebaseConfig';
 import { getState, actions, subscribeStore } from './storage';
 import { pendingPush } from './merge';
+import { pendingStamps } from './sharedVocab';
+import type { StampMap } from '../types';
 export { parseFirebaseConfig } from './syncConfig';
 
 /**
@@ -11,6 +13,7 @@ export { parseFirebaseConfig } from './syncConfig';
  * Google account; settings stay per device. Firebase is loaded lazily, so it costs nothing when sync is off.
  * Cloud layout: users/{uid}/sessions/{id}  (session, or {deleted:true, updatedAt})
  *               users/{uid}/meta/favorites {list, updatedAt}
+ *               users/{uid}/shared/vocab   {known, fav: {term: {v, t}}} — shared with the SITE VOCAB app (merge per term)
  */
 const CFG_KEY = 'area-speaking-lab/firebase-config';
 const SYNC_KEY = 'area-speaking-lab/sync';
@@ -76,10 +79,11 @@ function loadSdk(): Promise<Sdk> {
   return sdk;
 }
 
-const readPushed = (): { pushed: Record<string, string>; fav?: string } => {
+type Pushed = { pushed: Record<string, string>; fav?: string; sv?: { known: Record<string, string>; fav: Record<string, string> } };
+const readPushed = (): Pushed => {
   try { return JSON.parse(localStorage.getItem(SYNC_KEY) ?? '{}').pushed ? JSON.parse(localStorage.getItem(SYNC_KEY)!) : { pushed: {} }; } catch { return { pushed: {} }; }
 };
-const writePushed = (v: { pushed: Record<string, string>; fav?: string }) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(v)); } catch { /* ignore */ } };
+const writePushed = (v: Pushed) => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(v)); } catch { /* ignore */ } };
 
 let detach: (() => void) | null = null;
 let pushing = false;
@@ -96,10 +100,15 @@ async function push(force = false) {
   pushing = true;
   try {
     const st = getState();
-    const rec = force ? { pushed: {}, fav: undefined } : readPushed();
+    const rec: Pushed = force ? { pushed: {}, fav: undefined } : readPushed();
+    const sv = rec.sv ?? { known: {}, fav: {} };
+    const stamps = st.vocabStamps ?? { known: {}, fav: {} };
+    const pk = pendingStamps(stamps.known, sv.known);
+    const pf = pendingStamps(stamps.fav, sv.fav);
+    const svDue = Object.keys(pk).length + Object.keys(pf).length > 0;
     const todo = pendingPush({ sessions: st.sessions, deleted: st.deleted ?? {} }, rec.pushed);
     const favDue = st.favoritesAt && rec.fav !== st.favoritesAt;
-    setStatus({ state: 'busy', pending: todo.sessions.length + todo.deletes.length + (favDue ? 1 : 0) });
+    setStatus({ state: 'busy', pending: todo.sessions.length + todo.deletes.length + (favDue ? 1 : 0) + (svDue ? 1 : 0) });
     const col = (id: string) => f.doc(db, 'users', user.uid, 'sessions', id);
     let failed = 0;
     let firstErr: unknown;
@@ -121,6 +130,15 @@ async function push(force = false) {
         rec.fav = st.favoritesAt;
       } catch (e) { failed++; firstErr ??= e; }
     }
+    if (svDue) {
+      try {
+        // merge:true merges the per-term maps, so another app/device writing other terms at the same time is kept
+        await withTimeout(f.setDoc(f.doc(db, 'users', user.uid, 'shared', 'vocab'), clean({ known: pk, fav: pf, updatedAt: new Date().toISOString(), by: 'area' }), { merge: true }));
+        for (const [k, s] of Object.entries(pk)) sv.known[k] = s.t;
+        for (const [k, s] of Object.entries(pf)) sv.fav[k] = s.t;
+      } catch (e) { failed++; firstErr ??= e; }
+    }
+    rec.sv = sv;
     writePushed(rec);
     if (failed) setStatus({ state: 'error', message: `ส่งไม่สำเร็จ ${failed} รายการ: ${explainError(firstErr)}`, pending: failed });
     else setStatus({ state: 'ok', message: undefined, lastOk: new Date().toISOString(), pending: 0 });
@@ -160,8 +178,19 @@ async function attach(user: import('firebase/auth').User) {
     }
   }, fail);
 
+  const unsubShared = f.onSnapshot(f.doc(db, 'users', user.uid, 'shared', 'vocab'), (d) => {
+    const v = d.data() as { known?: StampMap; fav?: StampMap } | undefined;
+    if (!v) return;
+    const rec = readPushed();
+    const sv = rec.sv ?? { known: {}, fav: {} };
+    for (const [k, s] of Object.entries(v.known ?? {})) if (s && typeof s.t === 'string') sv.known[k] = s.t;
+    for (const [k, s] of Object.entries(v.fav ?? {})) if (s && typeof s.t === 'string') sv.fav[k] = s.t;
+    rec.sv = sv; writePushed(rec);
+    actions.applySharedVocab({ known: v.known, fav: v.fav });
+  }, fail);
+
   const unsubStore = subscribeStore(schedule);
-  detach = () => { unsubSessions(); unsubFav(); unsubStore(); detach = null; };
+  detach = () => { unsubSessions(); unsubFav(); unsubShared(); unsubStore(); detach = null; };
   schedule();
 }
 

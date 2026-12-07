@@ -48,6 +48,12 @@ export interface VocabItem {
   pron: string;
   example: string;
   cat: CategoryId;
+  /** Thai reading aid (from SITE VOCAB), e.g. สแกฟ-โฟล-ดิ้ง */
+  reading?: string;
+  /** 'site' = term that came from the SITE VOCAB app */
+  src?: 'site';
+  /** term exists in both apps */
+  shared?: boolean;
 }
 
 export interface CategoryScores {
@@ -126,8 +132,16 @@ export interface AppData {
   favoritesAt?: string;
   /** sessions deleted on this device (id -> ISO), so a deletion also reaches other devices */
   deleted?: Record<string, string>;
+  /** vocabulary marked as learned (English term as shown in VOCAB) — shared with SITE VOCAB */
+  known?: string[];
+  /** per-term change stamps for favourites/known, merged with SITE VOCAB through users/{uid}/shared/vocab */
+  vocabStamps?: VocabStamps;
   settings: Settings;
 }
+
+/** key = lower-case English term; newest `t` (ISO) wins per key */
+export type StampMap = Record<string, { v: boolean; t: string }>;
+export interface VocabStamps { known: StampMap; fav: StampMap }
 
 export const emptyAnswers = (): Record<Stage, string> => ({ answer: '', reason: '', example: '', action: '', situation: '', complication: '', question: '', finalAnswer: '', solution: '' });
 export const emptySecs = (): Record<Stage, number> => ({ answer: 0, reason: 0, example: 0, action: 0, situation: 0, complication: 0, question: 0, finalAnswer: 0, solution: 0 });

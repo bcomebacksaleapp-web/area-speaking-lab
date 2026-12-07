@@ -1,14 +1,14 @@
 {
   "name": "area-speaking-lab",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "build:ext": "vite build -c vite.extension.config.ts",
-    "test": "node --experimental-strip-types scripts/coach.test.ts && node --experimental-strip-types scripts/merge.test.ts"
+    "test": "node --experimental-strip-types scripts/coach.test.ts && node --experimental-strip-types scripts/merge.test.ts && node --experimental-strip-types scripts/sharedVocab.test.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",
