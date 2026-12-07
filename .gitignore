@@ -1,3 +1,5 @@
 .claude/skills
 node_modules
 dist
+
+tools/tts/

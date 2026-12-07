@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { caps, speak, stopSpeaking } from '../lib/speech';
+import { CLIP_PREFIX, caps, playThaiClip, speak, stopSpeaking } from '../lib/speech';
 import { LEVELS } from '../data/meta';
 import type { Framework, Level } from '../types';
 import { FRAMEWORKS } from '../data/meta';
@@ -30,7 +30,10 @@ export function ListenButton({ text, label = 'ฟัง', small, lang = 'en-US' 
       onClick={() => {
         if (on) { stopSpeaking(); setOn(false); return; }
         setOn(true);
-        speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice });
+        const sys = () => speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice.startsWith(CLIP_PREFIX) ? '' : settings.thaiVoice });
+        if (lang === 'th-TH' && settings.thaiVoice.startsWith(CLIP_PREFIX)) {
+          playThaiClip(text, settings.thaiVoice.slice(CLIP_PREFIX.length), () => setOn(false)).then((ok) => { if (!ok) sys(); });
+        } else sys();
       }}
     >
       {on ? '⏹ หยุด' : `🔊 ${label}`}

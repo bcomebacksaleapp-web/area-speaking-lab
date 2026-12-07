@@ -101,6 +101,25 @@ Layout: `users/{uid}/sessions/{id}` and `users/{uid}/meta/favorites`. Merge = ne
 deletions travel as tombstones (`src/lib/merge.ts`, unit-tested). Status: merge/planning logic and config parsing are tested;
 **the live Firebase connection and Google sign-in (especially from the iPhone Home-Screen app) are untested** until a project is configured.
 
+## Thai male voices (pre-generated clips)
+
+Web Speech cannot give a Thai **male** voice on iPhone (iOS ships only the female voice "Kanya"). So the app ships
+pre-generated audio clips of every Thai text it reads aloud (the Thai translation of each question and the Thai meaning of
+each vocabulary term, 402 texts), in three male voices. Pick one in **ตั้งค่า › เสียงไทย** (🎙). Works on iPhone and offline
+once a clip has been played (clips are cached in a separate cache that survives app updates).
+
+- **Voices:** `MMS-TTS-THAI-MALEV1`, `MMS-TTS-THAI-MALEV2`, `MMS-TTS-THAI-MALE-NARRATOR` by
+  [VIZINTZOR on Hugging Face](https://huggingface.co/VIZINTZOR) (VITS models fine-tuned from Meta MMS-TTS Thai).
+  Related tooling: [VachanaTTS](https://github.com/VYNCX/VachanaTTS), [PyThaiTTS](https://github.com/PyThaiNLP/PyThaiTTS).
+- **Generation:** `tools/tts/` (gitignored: Python venv + the ~330 MB models) → `texts.mts` lists the texts, `gen.py` writes
+  `public/tts/<voice>/<key>.mp3` (32 kbps mono) and `public/tts/index.json`. The key is `ttsKey(text)` (`src/lib/ttsKey.ts`).
+  After adding or changing Thai texts, regenerate; texts without a clip fall back to the device voice.
+- **Limits:** only these fixed texts have clips (not Thai typed or generated at run time). The "style" setting (playful, calm...)
+  applies to device voices only, not to clips. Quality was judged by ear only, not measured.
+- **Licensing — read before sharing the app:** none of the three models declares a licence. The NARRATOR model card says its training
+  voice was recorded from Play.ht (a commercial service), and the MMS base model from Meta is non-commercial (CC BY-NC 4.0).
+  Treat the clips as **personal / non-commercial use**; do not publish or sell them without checking the rights.
+
 ## Oxford Learner's Dictionaries
 
 Each vocabulary card has a "📚 Oxford ↗" link that opens that word on oxfordlearnersdictionaries.com in a new tab. No Oxford

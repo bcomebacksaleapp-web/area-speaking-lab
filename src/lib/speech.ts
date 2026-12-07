@@ -1,3 +1,4 @@
+import { ttsKey } from './ttsKey.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -228,4 +229,40 @@ export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => vo
   synth.speak(u);
   return true;
 }
-export const stopSpeaking = () => caps.tts && window.speechSynthesis.cancel();
+let clipAudio: HTMLAudioElement | null = null;
+export function stopSpeaking() {
+  if (clipAudio) { clipAudio.pause(); clipAudio = null; }
+  return caps.tts && window.speechSynthesis.cancel();
+}
+
+export const CLIP_PREFIX = 'clip:';
+export interface ClipVoice { id: string; name: string }
+let clipIndex: Promise<{ voices: ClipVoice[]; keys: Set<string> } | null> | null = null;
+/** Pre-generated Thai male voice clips shipped with the app (public/tts). null when they are not available. */
+export function loadClipIndex() {
+  clipIndex ??= fetch('./tts/index.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j ? { voices: j.voices as ClipVoice[], keys: new Set<string>(j.keys) } : null))
+    .catch(() => null);
+  return clipIndex;
+}
+
+/** Plays the pre-generated clip for this exact Thai text. Resolves false when there is none (caller falls back to the system voice). */
+export async function playThaiClip(text: string, voiceId: string, onEnd?: () => void): Promise<boolean> {
+  const idx = await loadClipIndex();
+  const key = ttsKey(text);
+  if (!idx || !idx.keys.has(key) || !idx.voices.some((v) => v.id === voiceId)) return false;
+  try {
+    // fetch -> blob: iOS Safari cannot stream audio that a service worker answers from cache (Range requests)
+    const res = await fetch(`./tts/${voiceId}/${key}.mp3`);
+    if (!res.ok) return false;
+    const url = URL.createObjectURL(await res.blob());
+    stopSpeaking();
+    const a = new Audio(url);
+    clipAudio = a;
+    const done = () => { URL.revokeObjectURL(url); if (clipAudio === a) clipAudio = null; onEnd?.(); };
+    a.onended = done; a.onerror = done;
+    await a.play();
+    return true;
+  } catch { return false; }
+}
