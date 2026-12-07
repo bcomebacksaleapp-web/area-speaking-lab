@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { parseDeepLink } from './lib/deepLink';
 import { Dashboard } from './pages/Dashboard';
 import { Library, filterScenarios, type Config } from './pages/Library';
 import { Practice } from './pages/Practice';
@@ -19,7 +20,7 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'settings', icon: '⚙️', label: 'ตั้งค่า' },
 ];
 
-interface Run { scenario: Scenario; mode: PracticeMode; stage: Stage; key: number }
+interface Run { scenario: Scenario; mode: PracticeMode; stage: Stage; key: number; words?: string[] }
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export default function App() {
@@ -28,9 +29,23 @@ export default function App() {
   const [run, setRun] = useState<Run | null>(null);
   const [review, setReview] = useState<string | null>(null);
 
-  const begin = (scenario: Scenario, mode = config.mode, stage = config.stage) => {
-    setRun({ scenario, mode, stage, key: Date.now() });
+  const begin = (scenario: Scenario, mode = config.mode, stage = config.stage, words?: string[]) => {
+    setRun({ scenario, mode, stage, key: Date.now(), words });
   };
+  // opened from SITE VOCAB ("ฝึกพูดด้วยศัพท์วันนี้"): start that scenario with today's words
+  useEffect(() => {
+    const open = () => {
+      const dl = parseDeepLink(location.hash);
+      if (!dl) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      const sc = SCENARIOS.find((s) => s.id === dl.scenario);
+      if (sc) { setConfig((c) => ({ ...c, framework: sc.framework, mode: 'full' })); begin(sc, 'full', config.stage, dl.words); }
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const randomScenario = (c: Config, avoid?: string) => {
     const pool = filterScenarios(c).filter((s) => s.id !== avoid);
     return pick(pool.length ? pool : SCENARIOS.filter((s) => s.framework === c.framework));
@@ -49,6 +64,7 @@ export default function App() {
         scenario={run.scenario}
         mode={run.mode}
         stage={run.mode === 'stage' ? run.stage : undefined}
+        focusWords={run.words}
         onExit={() => setRun(null)}
         onNext={() => begin(randomScenario(config, run.scenario.id), run.mode, run.stage)}
       />

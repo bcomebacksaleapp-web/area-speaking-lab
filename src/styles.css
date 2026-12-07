@@ -202,3 +202,7 @@ details summary { cursor: pointer; }
 .empty { text-align: center; padding: 22px 8px; color: var(--mute); display: flex; flex-direction: column; gap: 4px; align-items: center; } .empty-i { font-size: 40px; } .empty b { color: var(--ink); }
 :focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.focus-words .chip { margin: 4px 6px 0 0; }
+.focus-words .chip.used { background: #dcfce7; color: #166534; font-weight: 600; }
+.focus-words small { opacity: .75; }

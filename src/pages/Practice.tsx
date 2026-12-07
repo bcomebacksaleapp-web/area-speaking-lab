@@ -11,6 +11,7 @@ import { fmtTime } from '../lib/stats';
 import { FeedbackView } from '../components/FeedbackView';
 import { Card, LevelBadge, ListenButton } from '../components/ui';
 import { thaiFor } from '../lib/coach';
+import { usedWords } from '../lib/deepLink';
 
 interface Props {
   scenario: Scenario;
@@ -18,6 +19,8 @@ interface Props {
   stage?: Stage;
   onExit: () => void;
   onNext: () => void; // another random question
+  /** today's words from SITE VOCAB to try to use in the answer */
+  focusWords?: string[];
 }
 
 /** which parts of the SCQR plan feed each AREA step */
@@ -36,7 +39,7 @@ const PLAN_PLACEHOLDER: Record<PlanKey, string> = {
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
-export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext }: Props) {
+export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext, focusWords }: Props) {
   const { settings } = useData();
   const fwName = FRAMEWORKS[sc.framework].name;
   const stageList: Stage[] = mode === 'stage' && onlyStage ? [onlyStage] : stagesOf(sc.framework);
@@ -69,6 +72,18 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
     setShowSample(false);
     setWarn('');
   }, [idx]);
+
+  // today's words from SITE VOCAB: which ones the answer already uses
+  const allText = Object.values(answers).join(' ') + ' ' + (rec.interim ?? '');
+  const used = focusWords?.length ? usedWords(focusWords, allText) : [];
+  const wordsCard = focusWords?.length ? (
+    <Card className="focus-words">
+      <div className="muted xs">🦺 ศัพท์วันนี้จาก SITE VOCAB — ลองใช้ในคำตอบ ({used.length}/{focusWords.length})</div>
+      <div className="row wrap">
+        {focusWords.map((w) => <span key={w} className={`chip ${used.includes(w) ? 'used' : ''}`}>{used.includes(w) ? '✓ ' : ''}{w} <small>{thaiFor(w) === 'ดูความหมายในคลังคำศัพท์' ? '' : thaiFor(w)}</small></span>)}
+      </div>
+    </Card>
+  ) : null;
 
   const totalSecs = useMemo(() => stageList.reduce((a, s) => a + secs[s], 0), [secs, stageList]);
 
@@ -168,6 +183,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
           <div className="muted xs">คำถาม</div>
           <div className="q-en">{sc.question}</div>
         </Card>
+        {wordsCard}
         {mode === 'think' && (
           <Card>
             <h3 className="h3">แผนของคุณ (SCQR)</h3>
@@ -266,6 +282,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext 
           {sc.vocab.map((v) => <a key={v} className="chip" href={oxfordUrl(v)} target="_blank" rel="noopener noreferrer" title={`${thaiFor(v)} · เปิด Oxford`}>{v}</a>)}
         </div>
       </Card>
+      {wordsCard}
 
       {stageList.length > 1 && (
         <nav className="stepper" aria-label={`ขั้นตอน ${fwName}`}>

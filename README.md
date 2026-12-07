@@ -116,6 +116,10 @@ one word bank and one learning progress.
   tested in `scripts/sharedVocab.test.ts`.
 - **Requirement:** both apps use the **same Firebase project** and sign in with the **same Google account** (same uid). The
   owner-only Rules (`match /{document=**}`) already cover the new path.
+- **Practice link from SITE VOCAB:** SITE VOCAB's daily lesson suggests the 3 scenarios that use today's words most and links
+  to `…/#practice=<scenarioId>&words=a,b,c`. AREA opens that scenario directly and shows a "ศัพท์วันนี้จาก SITE VOCAB" card
+  that ticks each word once the answer uses it (`src/lib/deepLink.ts`, tested). On iPhone a link opens Safari, not the
+  Home-Screen app; with cloud sync on, the session still reaches the installed app.
 - **Not shared:** sessions/scores (AREA), daily lessons, streak and recordings (SITE VOCAB).
 - Status: merge logic unit-tested and the vocab page checked in a browser; the live two-app sync is **untested** until both
   apps point at a real Firebase project.
