@@ -6,6 +6,11 @@ import { VOCAB } from '../data/vocab';
 
 const DISPLAY = new Map(VOCAB.map((v) => [vocabKey(v.en), v.en]));
 const display = (k: string) => DISPLAY.get(k);
+/** first run after the update: existing favourites get an old stamp so they reach SITE VOCAB but never override newer choices */
+const seedStamps = (favorites: string[]): VocabStamps => ({
+  known: {},
+  fav: Object.fromEntries(favorites.map((w) => [vocabKey(w), { v: true, t: '2000-01-01T00:00:00.000Z' }])),
+});
 
 const KEY = 'area-speaking-lab/v1';
 
@@ -50,7 +55,7 @@ export function normalize(x: unknown): AppData | null {
     known: Array.isArray(o.known) ? o.known.filter((f) => typeof f === 'string') : [],
     vocabStamps: o.vocabStamps && typeof o.vocabStamps === 'object'
       ? { known: { ...(o.vocabStamps.known ?? {}) }, fav: { ...(o.vocabStamps.fav ?? {}) } }
-      : emptyStamps(),
+      : seedStamps(Array.isArray(o.favorites) ? o.favorites.filter((f) => typeof f === 'string') : []),
     settings: { ...defaultSettings, ...(o.settings ?? {}) },
   };
 }
