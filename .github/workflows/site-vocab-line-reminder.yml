@@ -1,0 +1,35 @@
+name: SITE VOCAB - LINE reminder
+
+on:
+  schedule:
+    # 12:45 UTC = 19:45 เวลาไทย (GitHub มักดีเลย์ 5–20 นาที → ถึงราว 20:00)
+    - cron: "45 12 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto = เตือนเฉพาะวันที่ยังไม่ฝึก, test = ส่งข้อความทดสอบเสมอ"
+        default: "test"
+        type: choice
+        options: [test, auto]
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: site-vocab/reminder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node check.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VOCAB_UID: ${{ secrets.VOCAB_UID }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          APP_URL: ${{ vars.APP_URL }}
+          MODE: ${{ github.event.inputs.mode || 'auto' }}
