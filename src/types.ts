@@ -114,6 +114,8 @@ export interface Settings {
   /** Thai read-aloud style (pitch/rate preset) and preferred voice name ('' = auto, male first) */
   thaiStyle: 'normal' | 'playful' | 'calm' | 'serious' | 'excited' | 'deep';
   thaiVoice: string;
+  /** preferred English read-aloud voice (voiceURI), '' = automatic */
+  enVoice: string;
 }
 
 export interface AppData {

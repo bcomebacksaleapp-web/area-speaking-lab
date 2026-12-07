@@ -30,7 +30,7 @@ export function ListenButton({ text, label = 'ฟัง', small, lang = 'en-US' 
       onClick={() => {
         if (on) { stopSpeaking(); setOn(false); return; }
         setOn(true);
-        const sys = () => speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice.startsWith(CLIP_PREFIX) ? '' : settings.thaiVoice });
+        const sys = () => speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice.startsWith(CLIP_PREFIX) ? '' : settings.thaiVoice, en: settings.enVoice });
         if (lang === 'th-TH' && settings.thaiVoice.startsWith(CLIP_PREFIX)) {
           playThaiClip(text, settings.thaiVoice.slice(CLIP_PREFIX.length), () => setOn(false)).then((ok) => { if (!ok) sys(); });
         } else sys();

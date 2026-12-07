@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SCENARIOS } from '../data/scenarios';
 import { actions, useData } from '../lib/storage';
-import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, THAI_STYLES, loadClipIndex, playThaiClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
+import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, englishVoices, THAI_STYLES, loadClipIndex, playThaiClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
 import { Card } from '../components/ui';
 import { applyUpdate, checkForUpdate } from '../lib/update';
 import { parseFirebaseConfig, pushAllNow, saveConfig, signIn, signOutNow, syncConfigured, useSyncStatus } from '../lib/sync';
@@ -83,6 +83,13 @@ export function Settings() {
         </label>
         <label className="check"><input type="checkbox" checked={settings.recordAudio} onChange={(e) => actions.setSettings({ recordAudio: e.target.checked })} /> บันทึกเสียงเพื่อเล่นซ้ำ (บน iPhone อาจรบกวนการถอดเสียง — ปิดไว้เป็นค่าเริ่มต้น)</label>
         <label className="check"><input type="checkbox" checked={settings.showSamples} onChange={(e) => actions.setSettings({ showSamples: e.target.checked })} /> แสดงปุ่มประโยคตัวอย่างระหว่างฝึก</label>
+        <label className="field"><span>เสียงอังกฤษ</span>
+          <select value={settings.enVoice} onChange={(e) => actions.setSettings({ enVoice: e.target.value })}>
+            <option value="">อัตโนมัติ (เสียงเริ่มต้นของเครื่อง)</option>
+            {englishVoices().map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang.replace('_', '-')}{v.localService ? '' : ' (ออนไลน์)'}</option>)}
+          </select>
+        </label>
+        <button className="btn" onClick={() => speak('Good morning. Is the site safe today? We will pour the concrete at ten.', settings.speechRate, 'en-US', undefined, { en: settings.enVoice })}>🔊 ทดสอบเสียงอังกฤษ</button>
         <label className="field"><span>สไตล์เสียงไทย (ใช้กับเสียงของเครื่องเท่านั้น)</span>
           <select value={settings.thaiStyle} onChange={(e) => actions.setSettings({ thaiStyle: e.target.value as typeof settings.thaiStyle })}>
             {Object.entries(THAI_STYLES).map(([k, v]) => <option key={k} value={k}>{v.th}</option>)}

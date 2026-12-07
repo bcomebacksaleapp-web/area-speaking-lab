@@ -1,5 +1,5 @@
 // Network-first with cache fallback. Bump VERSION on every release.
-const VERSION = 'area-lab-v12';
+const VERSION = 'area-lab-v13';
 const TTS_CACHE = 'area-lab-tts'; // pre-generated voice clips: kept across versions
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 

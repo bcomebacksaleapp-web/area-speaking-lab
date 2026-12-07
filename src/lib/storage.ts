@@ -12,6 +12,7 @@ export const defaultSettings: Settings = {
   showSamples: true,
   thaiStyle: 'normal',
   thaiVoice: '',
+  enVoice: '',
   recordAudio: !/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
 };
 

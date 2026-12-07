@@ -203,6 +203,9 @@ export const THAI_STYLES: Record<string, { th: string; pitch: number; rate: numb
 };
 export const thaiVoices = () => (caps.tts ? window.speechSynthesis.getVoices().filter((x) => x.lang.replace('_', '-').toLowerCase().startsWith('th')) : []);
 
+/** English voices on this device (iOS offers several: Samantha, Daniel, Aaron...). */
+export const englishVoices = () => (caps.tts ? window.speechSynthesis.getVoices().filter((x) => x.lang.toLowerCase().startsWith('en')) : []);
+
 export function pickThaiVoice(preferred = ''): { voice?: SpeechSynthesisVoice; male: boolean } {
   if (!caps.tts) return { male: false };
   const th = thaiVoices();
@@ -214,7 +217,7 @@ export function pickThaiVoice(preferred = ''): { voice?: SpeechSynthesisVoice; m
 }
 
 /** Text-to-speech helper */
-export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => void, thai?: { style?: string; voice?: string }) {
+export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => void, thai?: { style?: string; voice?: string; en?: string }) {
   if (!caps.tts) return false;
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -222,7 +225,7 @@ export function speak(text: string, rate = 0.9, lang = 'en-US', onEnd?: () => vo
   u.lang = lang;
   u.rate = rate;
   if (lang.startsWith('th')) { const st = THAI_STYLES[thai?.style ?? 'normal'] ?? THAI_STYLES.normal; u.pitch = st.pitch; u.rate = rate * st.rate; }
-  const v = lang.startsWith('th') ? (isIOS && !thai?.voice ? undefined : pickThaiVoice(thai?.voice).voice) : synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
+  const v = lang.startsWith('th') ? (isIOS && !thai?.voice ? undefined : pickThaiVoice(thai?.voice).voice) : (thai?.en && synth.getVoices().find((x) => x.voiceURI === thai.en && x.lang.toLowerCase().startsWith('en'))) || synth.getVoices().find((x) => x.lang.replace('_', '-').startsWith(lang) ) || synth.getVoices().find((x) => x.lang.startsWith('en'));
   if (v) u.voice = v;
   u.onend = () => onEnd?.();
   u.onerror = () => onEnd?.();
