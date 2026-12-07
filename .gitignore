@@ -6,3 +6,4 @@ tools/tts/.venv/
 tools/tts/mms/
 tools/tts/samples/
 tools/tts/*.log
+tools/tts/samples_en/

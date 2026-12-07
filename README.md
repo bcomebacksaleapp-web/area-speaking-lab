@@ -114,11 +114,18 @@ once a clip has been played (clips are cached in a separate cache that survives 
 - **Generation:** `tools/tts/` (scripts are tracked; the Python venv and the ~330 MB models are gitignored) → `texts.mts` lists the texts, `gen.py` writes
   `public/tts/<voice>/<key>.mp3` (32 kbps mono) and `public/tts/index.json`. The key is `ttsKey(text)` (`src/lib/ttsKey.ts`).
   After adding or changing Thai texts, regenerate; texts without a clip fall back to the device voice.
-- **Limits:** only these fixed texts have clips (not Thai typed or generated at run time). The "style" setting (playful, calm...)
-  applies to device voices only, not to clips. Quality was judged by ear only, not measured.
+- **Limits:** only these fixed texts have clips (not Thai typed or generated at run time). The "tone style" setting (playful, calm, serious, deep...) applies to both device voices (pitch/rate) and clips (playback speed; pitch follows speed except in "normal"/"calm"). Quality was judged by ear only, not measured.
 - **Licensing — read before sharing the app:** none of the three models declares a licence. The NARRATOR model card says its training
   voice was recorded from Play.ht (a commercial service), and the MMS base model from Meta is non-commercial (CC BY-NC 4.0).
   Treat the clips as **personal / non-commercial use**; do not publish or sell them without checking the rights.
+
+### English male voices (pre-generated clips)
+
+Same idea for English read-aloud (questions, sample answers, vocabulary words and example sentences; 976 texts) in four male voices:
+Michael and Adam (US), George and Lewis (UK), generated with [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0).
+Pick one in **ตั้งค่า › เสียงอังกฤษ**. Files: `public/tts_en/`; generator: `tools/tts/gen_en.py` (texts from `texts_en.mts`).
+Pauses follow the punctuation as the Kokoro model renders it (no separate breath-pause control). Only these exact texts have clips (the coach's suggested answer is generated per session, so it uses the device voice).
+**No Singaporean-accent voice:** no usable open model was found (only undocumented Singlish research voices), so it is not included.
 
 ## Oxford Learner's Dictionaries
 

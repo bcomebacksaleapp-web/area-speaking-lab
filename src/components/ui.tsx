@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CLIP_PREFIX, caps, playThaiClip, speak, stopSpeaking } from '../lib/speech';
+import { CLIP_PREFIX, caps, playClip, playThaiClip, speak, stopSpeaking } from '../lib/speech';
 import { LEVELS } from '../data/meta';
 import type { Framework, Level } from '../types';
 import { FRAMEWORKS } from '../data/meta';
@@ -30,9 +30,11 @@ export function ListenButton({ text, label = 'ฟัง', small, lang = 'en-US' 
       onClick={() => {
         if (on) { stopSpeaking(); setOn(false); return; }
         setOn(true);
-        const sys = () => speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice.startsWith(CLIP_PREFIX) ? '' : settings.thaiVoice, en: settings.enVoice });
-        if (lang === 'th-TH' && settings.thaiVoice.startsWith(CLIP_PREFIX)) {
-          playThaiClip(text, settings.thaiVoice.slice(CLIP_PREFIX.length), () => setOn(false)).then((ok) => { if (!ok) sys(); });
+        const sys = () => speak(text, lang === 'th-TH' ? 1 : settings.speechRate, lang, () => setOn(false), { style: settings.thaiStyle, voice: settings.thaiVoice.startsWith(CLIP_PREFIX) ? '' : settings.thaiVoice, en: settings.enVoice.startsWith(CLIP_PREFIX) ? '' : settings.enVoice });
+        if (lang !== 'th-TH' && settings.enVoice.startsWith(CLIP_PREFIX)) {
+          playClip('tts_en', text, settings.enVoice.slice(CLIP_PREFIX.length), () => setOn(false), settings.thaiStyle).then((ok) => { if (!ok) sys(); });
+        } else if (lang === 'th-TH' && settings.thaiVoice.startsWith(CLIP_PREFIX)) {
+          playThaiClip(text, settings.thaiVoice.slice(CLIP_PREFIX.length), () => setOn(false), settings.thaiStyle).then((ok) => { if (!ok) sys(); });
         } else sys();
       }}
     >

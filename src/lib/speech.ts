@@ -240,28 +240,41 @@ export function stopSpeaking() {
 
 export const CLIP_PREFIX = 'clip:';
 export interface ClipVoice { id: string; name: string }
-let clipIndex: Promise<{ voices: ClipVoice[]; keys: Set<string> } | null> | null = null;
-/** Pre-generated Thai male voice clips shipped with the app (public/tts). null when they are not available. */
-export function loadClipIndex() {
-  clipIndex ??= fetch('./tts/index.json')
+const clipIndexes: Record<string, Promise<{ voices: ClipVoice[]; keys: Set<string> } | null>> = {};
+/** Pre-generated voice clips shipped with the app (public/tts = Thai, public/tts_en = English). null when not available. */
+export function loadClipIndex(dir: 'tts' | 'tts_en' = 'tts') {
+  clipIndexes[dir] ??= fetch(`./${dir}/index.json`)
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => (j ? { voices: j.voices as ClipVoice[], keys: new Set<string>(j.keys) } : null))
     .catch(() => null);
-  return clipIndex;
+  return clipIndexes[dir];
 }
 
-/** Plays the pre-generated clip for this exact Thai text. Resolves false when there is none (caller falls back to the system voice). */
-export async function playThaiClip(text: string, voiceId: string, onEnd?: () => void): Promise<boolean> {
-  const idx = await loadClipIndex();
+/** Plays the pre-generated clip for this exact text. Resolves false when there is none (caller falls back to the system voice). */
+/** Tone styles for clips are applied at playback: speed, and pitch moves with speed when keepPitch is false. */
+export const CLIP_STYLES: Record<string, { rate: number; keepPitch: boolean }> = {
+  normal: { rate: 1, keepPitch: true },
+  playful: { rate: 1.1, keepPitch: false },
+  excited: { rate: 1.2, keepPitch: false },
+  calm: { rate: 0.9, keepPitch: true },
+  serious: { rate: 0.92, keepPitch: false },
+  deep: { rate: 0.85, keepPitch: false },
+};
+
+export async function playClip(dir: 'tts' | 'tts_en', text: string, voiceId: string, onEnd?: () => void, style = 'normal'): Promise<boolean> {
+  const idx = await loadClipIndex(dir);
   const key = ttsKey(text);
   if (!idx || !idx.keys.has(key) || !idx.voices.some((v) => v.id === voiceId)) return false;
   try {
     // fetch -> blob: iOS Safari cannot stream audio that a service worker answers from cache (Range requests)
-    const res = await fetch(`./tts/${voiceId}/${key}.mp3`);
+    const res = await fetch(`./${dir}/${voiceId}/${key}.mp3`);
     if (!res.ok) return false;
     const url = URL.createObjectURL(await res.blob());
     stopSpeaking();
     const a = new Audio(url);
+    const cs = CLIP_STYLES[style] ?? CLIP_STYLES.normal;
+    a.playbackRate = cs.rate;
+    a.preservesPitch = cs.keepPitch;
     clipAudio = a;
     const done = () => { URL.revokeObjectURL(url); if (clipAudio === a) clipAudio = null; onEnd?.(); };
     a.onended = done; a.onerror = done;
@@ -269,3 +282,4 @@ export async function playThaiClip(text: string, voiceId: string, onEnd?: () => 
     return true;
   } catch { return false; }
 }
+export const playThaiClip = (text: string, voiceId: string, onEnd?: () => void, style?: string) => playClip('tts', text, voiceId, onEnd, style);

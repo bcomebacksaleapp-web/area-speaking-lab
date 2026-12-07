@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SCENARIOS } from '../data/scenarios';
 import { actions, useData } from '../lib/storage';
-import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, englishVoices, THAI_STYLES, loadClipIndex, playThaiClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
+import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, englishVoices, THAI_STYLES, loadClipIndex, playThaiClip, playClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
 import { Card } from '../components/ui';
 import { applyUpdate, checkForUpdate } from '../lib/update';
 import { parseFirebaseConfig, pushAllNow, saveConfig, signIn, signOutNow, syncConfigured, useSyncStatus } from '../lib/sync';
@@ -13,7 +13,8 @@ export function Settings() {
   const [mic, setMic] = useState('');
   const [thaiVoice, setThaiVoice] = useState('');
   const [clips, setClips] = useState<ClipVoice[]>([]);
-  useEffect(() => { loadClipIndex().then((i) => i && setClips(i.voices)); }, []);
+  const [enClips, setEnClips] = useState<ClipVoice[]>([]);
+  useEffect(() => { loadClipIndex().then((i) => i && setClips(i.voices)); loadClipIndex('tts_en').then((i) => i && setEnClips(i.voices)); }, []);
   const [aiTest, setAiTest] = useState('');
   const [ver, setVer] = useState('');
   const sync = useSyncStatus();
@@ -86,11 +87,12 @@ export function Settings() {
         <label className="field"><span>เสียงอังกฤษ</span>
           <select value={settings.enVoice} onChange={(e) => actions.setSettings({ enVoice: e.target.value })}>
             <option value="">อัตโนมัติ (เสียงเริ่มต้นของเครื่อง)</option>
+            {enClips.map((c) => <option key={c.id} value={CLIP_PREFIX + c.id}>🎙 {c.name} (ไฟล์เสียงในแอป ใช้ได้บน iPhone)</option>)}
             {englishVoices().map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang.replace('_', '-')}{v.localService ? '' : ' (ออนไลน์)'}</option>)}
           </select>
         </label>
-        <button className="btn" onClick={() => speak('Good morning. Is the site safe today? We will pour the concrete at ten.', settings.speechRate, 'en-US', undefined, { en: settings.enVoice })}>🔊 ทดสอบเสียงอังกฤษ</button>
-        <label className="field"><span>สไตล์เสียงไทย (ใช้กับเสียงของเครื่องเท่านั้น)</span>
+        <button className="btn" onClick={() => { if (settings.enVoice.startsWith(CLIP_PREFIX)) { playClip('tts_en', SCENARIOS[0].question, settings.enVoice.slice(CLIP_PREFIX.length), undefined, settings.thaiStyle); return; } speak('Good morning. Is the site safe today? We will pour the concrete at ten.', settings.speechRate, 'en-US', undefined, { en: settings.enVoice }); }}>🔊 ทดสอบเสียงอังกฤษ</button>
+        <label className="field"><span>สไตล์น้ำเสียง (ใช้กับเสียงไทยและอังกฤษ ปรับความเร็ว/ระดับเสียงตอนเล่น)</span>
           <select value={settings.thaiStyle} onChange={(e) => actions.setSettings({ thaiStyle: e.target.value as typeof settings.thaiStyle })}>
             {Object.entries(THAI_STYLES).map(([k, v]) => <option key={k} value={k}>{v.th}</option>)}
           </select>
@@ -102,7 +104,7 @@ export function Settings() {
             {thaiVoices().map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}{v.localService ? '' : ' (ออนไลน์)'}</option>)}
           </select>
         </label>
-        <button className="btn" onClick={() => { if (settings.thaiVoice.startsWith(CLIP_PREFIX)) { playThaiClip(SCENARIOS[0].thai, settings.thaiVoice.slice(CLIP_PREFIX.length)).then((ok) => setThaiVoice(ok ? `เล่นไฟล์เสียง: ${SCENARIOS[0].thai}` : 'ไม่พบไฟล์เสียงนี้ — ใช้เสียงของเครื่องแทน')); return; } const t = pickThaiVoice(settings.thaiVoice); setThaiVoice(!t.voice ? 'เครื่องนี้ไม่มีเสียงภาษาไทย — ติดตั้งภาษาไทยในระบบ (Windows: การตั้งค่า › เวลาและภาษา › เสียงพูด)' : t.male ? `ใช้เสียงผู้ชาย: ${t.voice.name}` : `ไม่พบเสียงผู้ชายไทยในเครื่องนี้ จึงใช้เสียง ${t.voice.name} แทน (iPhone มีเสียงไทยผู้หญิงเท่านั้น; Edge บน Windows มี “Niwat” เป็นเสียงผู้ชาย)`); speak('สวัสดีครับ วันนี้เรามาฝึกพูดภาษาอังกฤษกัน', 1, 'th-TH', undefined, { style: settings.thaiStyle, voice: settings.thaiVoice }); }}>🔊 ทดสอบเสียงไทย</button>
+        <button className="btn" onClick={() => { if (settings.thaiVoice.startsWith(CLIP_PREFIX)) { playThaiClip(SCENARIOS[0].thai, settings.thaiVoice.slice(CLIP_PREFIX.length), undefined, settings.thaiStyle).then((ok) => setThaiVoice(ok ? `เล่นไฟล์เสียง: ${SCENARIOS[0].thai}` : 'ไม่พบไฟล์เสียงนี้ — ใช้เสียงของเครื่องแทน')); return; } const t = pickThaiVoice(settings.thaiVoice); setThaiVoice(!t.voice ? 'เครื่องนี้ไม่มีเสียงภาษาไทย — ติดตั้งภาษาไทยในระบบ (Windows: การตั้งค่า › เวลาและภาษา › เสียงพูด)' : t.male ? `ใช้เสียงผู้ชาย: ${t.voice.name}` : `ไม่พบเสียงผู้ชายไทยในเครื่องนี้ จึงใช้เสียง ${t.voice.name} แทน (iPhone มีเสียงไทยผู้หญิงเท่านั้น; Edge บน Windows มี “Niwat” เป็นเสียงผู้ชาย)`); speak('สวัสดีครับ วันนี้เรามาฝึกพูดภาษาอังกฤษกัน', 1, 'th-TH', undefined, { style: settings.thaiStyle, voice: settings.thaiVoice }); }}>🔊 ทดสอบเสียงไทย</button>
         {thaiVoice && <p className="xs">{thaiVoice}</p>}
         <button className="btn" onClick={testMic}>🎤 ทดสอบไมโครโฟน</button>
         {mic && <p className="xs">{mic}</p>}
