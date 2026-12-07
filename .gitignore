@@ -2,4 +2,7 @@
 node_modules
 dist
 
-tools/tts/
+tools/tts/.venv/
+tools/tts/mms/
+tools/tts/samples/
+tools/tts/*.log

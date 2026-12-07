@@ -111,7 +111,7 @@ once a clip has been played (clips are cached in a separate cache that survives 
 - **Voices:** `MMS-TTS-THAI-MALEV1`, `MMS-TTS-THAI-MALEV2`, `MMS-TTS-THAI-MALE-NARRATOR` by
   [VIZINTZOR on Hugging Face](https://huggingface.co/VIZINTZOR) (VITS models fine-tuned from Meta MMS-TTS Thai).
   Related tooling: [VachanaTTS](https://github.com/VYNCX/VachanaTTS), [PyThaiTTS](https://github.com/PyThaiNLP/PyThaiTTS).
-- **Generation:** `tools/tts/` (gitignored: Python venv + the ~330 MB models) → `texts.mts` lists the texts, `gen.py` writes
+- **Generation:** `tools/tts/` (scripts are tracked; the Python venv and the ~330 MB models are gitignored) → `texts.mts` lists the texts, `gen.py` writes
   `public/tts/<voice>/<key>.mp3` (32 kbps mono) and `public/tts/index.json`. The key is `ttsKey(text)` (`src/lib/ttsKey.ts`).
   After adding or changing Thai texts, regenerate; texts without a clip fall back to the device voice.
 - **Limits:** only these fixed texts have clips (not Thai typed or generated at run time). The "style" setting (playful, calm...)
