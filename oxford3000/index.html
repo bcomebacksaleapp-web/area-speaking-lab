@@ -37,6 +37,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dinfo{display:flex;flex-direction:column;gap:2px}.dinfo b{font:700 44px/1 "Barlow Condensed",sans-serif}.dinfo span{font-size:14px}.dinfo small{color:var(--mute);font-size:12px}
 .dhint{text-align:center;color:var(--mute);margin:18px 0}
 .dhis{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}.dhis button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.dupd{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0 4px}
 @media (prefers-reduced-motion:reduce){.die.roll{animation:none}}
 </style>
 </head>
@@ -143,6 +144,7 @@ main{max-width:860px;margin:0 auto;padding:20px max(4vw,14px) 48px}
       <button class="die" id="die" aria-label="ทอยลูกเต๋า สุ่ม 1 คำ"><span class="pips" id="pips"></span></button>
       <div class="dinfo"><b id="dCnt">0</b><span>ครั้งที่ทอยวันนี้</span><small id="dPool"></small><small class="dkey">กด R หรือแตะลูกเต๋า</small></div>
     </div>
+    <div class="dupd"><span id="dVer"></span><button class="btn" id="dUpd">🔄 อัปเดตคำศัพท์</button></div>
     <div id="diceOut"><p class="dhint">แตะลูกเต๋าเพื่อสุ่มคำศัพท์ 1 คำ 🎲</p></div>
     <div class="dhis" id="dHis"></div>
   </section>
@@ -2676,6 +2678,14 @@ $("#diceOut").addEventListener("change",e=>{const c=e.target.closest("[data-got]
   if(c.checked){known.add(i);logW(i,"k")}else known.delete(i);saveK();c.closest(".lesson").classList.toggle("done",c.checked);dCount()});
 document.addEventListener("keydown",e=>{if($("#v-dice").hidden||e.target.matches("input,select,textarea"))return;if(e.key==="r"||e.key==="R"){e.preventDefault();roll()}});
 face(6);dCount();
+const OX_VER=/*OXVER*/"8";$("#dVer").textContent=`ในแอปมี ${W.length} คำ · v${OX_VER}`;
+$("#dUpd").addEventListener("click",async()=>{const b=$("#dUpd");b.disabled=true;b.textContent="กำลังตรวจ…";
+  try{const r=await fetch("index.html?t="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const OX_VER=\/\*OXVER\*\/"([^"]*)"/);
+    if(m&&m[1]!==OX_VER){try{const c=await caches.open("ox-v"+m[1]);await c.put("index.html",new Response(t,{headers:{"Content-Type":"text/html"}}))}catch(e){}
+      try{const g=await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){}
+      b.textContent="มีคำศัพท์ใหม่ กำลังโหลด…";location.replace(location.pathname+"?u="+Date.now())}
+    else{b.textContent="✓ ล่าสุดแล้ว";setTimeout(()=>{b.textContent="🔄 อัปเดตคำศัพท์";b.disabled=false},2500)}}
+  catch(e){b.textContent="เช็คไม่ได้ (ออฟไลน์?)";setTimeout(()=>{b.textContent="🔄 อัปเดตคำศัพท์";b.disabled=false},2500)}});
 chips();build();today();bars();
 window.SV={LOG,PLAYS,known,FAV,W,vkey,recPut,recGet,showRec,refresh(){if(!$("#v-today").hidden)today();bars();stats();if(!$("#v-log").hidden)logView()}};
 }
