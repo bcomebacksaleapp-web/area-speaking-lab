@@ -39,11 +39,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#c9a13b}
 .dinfo b{color:var(--ink)}.dupd .btn{border-color:var(--gold)}
 .dz{display:flex;align-items:center;gap:22px;justify-content:center;margin:22px 0 6px}
-.die{width:150px;height:170px;border:0;background:none;cursor:pointer;perspective:700px;position:relative;padding:0}
+.die{width:160px;height:190px;border:0;background:none;cursor:pointer;perspective:700px;position:relative;padding:0}
 .die:active .cube{scale:.96}
-.cube{position:absolute;left:15px;top:10px;width:120px;height:120px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.15,.85,.25,1.05);transform:rotateX(-20deg) rotateY(-25deg)}
+.cube{position:absolute;left:20px;top:28px;width:120px;height:120px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.15,.85,.25,1.05);transform:rotateX(-20deg) rotateY(-25deg)}
 .cube .f{position:absolute;inset:0;border-radius:22px;background:radial-gradient(circle at 30% 25%,#fffdf6,#efe6cf 70%,#dccfae);box-shadow:inset 0 0 0 2px rgba(11,37,69,.12),inset 0 -6px 12px rgba(11,37,69,.12);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:18px;gap:6px;backface-visibility:hidden}
 .cube .f i{border-radius:50%;background:transparent}.cube .f i.on{background:radial-gradient(circle at 35% 30%,#2b4a75,#0b2545);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}.cube .f1 i.on{background:radial-gradient(circle at 35% 30%,#e06b5b,#a8261c)}
+.core{position:absolute;inset:1px;background:#e2d5b4;border-radius:4px}.c1{transform:rotateY(90deg)}.c2{transform:rotateX(90deg)}
+.cube .f{border-radius:28px!important;background:radial-gradient(circle at 32% 26%,#fffef9 0,#f6efdc 45%,#e8dcbc 85%,#d8c9a3 100%)!important;box-shadow:inset 0 0 0 1px rgba(11,37,69,.08),inset 0 -8px 16px rgba(120,95,40,.18),inset 0 6px 10px rgba(255,255,255,.7)!important}
 .f1{transform:translateZ(60px)}.f2{transform:rotateY(90deg) translateZ(60px)}.f3{transform:rotateX(90deg) translateZ(60px)}.f4{transform:rotateX(-90deg) translateZ(60px)}.f5{transform:rotateY(-90deg) translateZ(60px)}.f6{transform:rotateY(180deg) translateZ(60px)}
 .shadow{position:absolute;left:30px;right:30px;bottom:4px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(11,37,69,.35),transparent);transition:transform 1s}
 .die.roll .shadow{animation:dSh 1s}
@@ -1341,7 +1343,71 @@ brush|แปรง|ชนิดคำ: คำนาม, คำกริยา||2
 burn|เผา, ไหม้|ชนิดคำ: คำนาม, คำกริยา||2|Don't burn the rice.~อย่าให้ข้าวไหม้|He burned his hand.~เขามือพอง|The fire is burning.~ไฟกำลังไหม้
 businessman|นักธุรกิจ|ชนิดคำ: คำนาม||2|He is a businessman.~เขาเป็นนักธุรกิจ|The businessman bought land.~นักธุรกิจซื้อที่ดิน|The businessman is talking on the phone.~นักธุรกิจกำลังคุยโทรศัพท์
 button|ปุ่ม, กระดุม|ชนิดคำ: คำนาม||2|Press the red button.~กดปุ่มสีแดง|He lost a button.~กระดุมเขาหลุด|She is sewing a button.~เธอกำลังเย็บกระดุม
-camp|ค่าย, ตั้งแคมป์|ชนิดคำ: คำนาม, คำกริยา||2|We camp by the lake.~เราตั้งแคมป์ริมทะเลสาบ|They camped in the forest.~พวกเขาตั้งแคมป์ในป่า|The workers are living in a camp.~คนงานกำลังพักอยู่ในแคมป์`,
+camp|ค่าย, ตั้งแคมป์|ชนิดคำ: คำนาม, คำกริยา||2|We camp by the lake.~เราตั้งแคมป์ริมทะเลสาบ|They camped in the forest.~พวกเขาตั้งแคมป์ในป่า|The workers are living in a camp.~คนงานกำลังพักอยู่ในแคมป์
+camping|การตั้งแคมป์|ชนิดคำ: คำนาม||2|We love camping.~เราชอบตั้งแคมป์|We went camping last month.~เดือนที่แล้วเราไปตั้งแคมป์|They are going camping this weekend.~สุดสัปดาห์นี้พวกเขาจะไปตั้งแคมป์
+care|ดูแล, ใส่ใจ|ชนิดคำ: คำนาม, คำกริยา||2|I care about my team.~ฉันใส่ใจทีมของฉัน|She cared for her mother.~เธอดูแลแม่|He is taking care of the kids.~เขากำลังดูแลเด็กๆ
+carpet|พรม|ชนิดคำ: คำนาม||2|The carpet is soft.~พรมนุ่ม|We cleaned the carpet.~เราทำความสะอาดพรม|They are laying a new carpet.~พวกเขากำลังปูพรมใหม่
+cartoon|การ์ตูน|ชนิดคำ: คำนาม||2|Kids love cartoons.~เด็กชอบการ์ตูน|He drew a cartoon.~เขาวาดการ์ตูน|They are watching cartoons.~พวกเขากำลังดูการ์ตูน
+case|กรณี, กล่อง|ชนิดคำ: คำนาม||2|In this case, call me.~ในกรณีนี้ให้โทรหาฉัน|He bought a phone case.~เขาซื้อเคสโทรศัพท์|The police are working on the case.~ตำรวจกำลังทำคดีนี้
+cash|เงินสด|ชนิดคำ: คำนาม||2|I pay in cash.~ฉันจ่ายเงินสด|He took out some cash.~เขากดเงินสด|She is counting the cash.~เธอกำลังนับเงินสด
+castle|ปราสาท|ชนิดคำ: คำนาม||2|The castle is old.~ปราสาทเก่าแก่|We visited a castle in Japan.~เราไปเที่ยวปราสาทที่ญี่ปุ่น|Kids are building a sand castle.~เด็กๆ กำลังก่อปราสาททราย
+catch|จับ, ทัน|ชนิดคำ: คำนาม, คำกริยา||2|Cats catch mice.~แมวจับหนู|I caught the last bus.~ฉันขึ้นรถเมล์เที่ยวสุดท้ายทัน|He is catching fish.~เขากำลังจับปลา
+cause|สาเหตุ, ทำให้เกิด|ชนิดคำ: คำนาม, คำกริยา||2|Rain causes delays.~ฝนทำให้ล่าช้า|The storm caused damage.~พายุทำให้เกิดความเสียหาย|What is causing the noise?~อะไรทำให้เกิดเสียงดัง
+celebrity|คนดัง|ชนิดคำ: คำนาม||2|She is a celebrity.~เธอเป็นคนดัง|A celebrity visited our shop.~มีคนดังมาที่ร้านเรา|The celebrity is signing photos.~คนดังกำลังแจกลายเซ็น
+chance|โอกาส|ชนิดคำ: คำนาม||2|Give him a chance.~ให้โอกาสเขาหน่อย|I had a chance to travel.~ฉันได้โอกาสไปเที่ยว|Is there a chance of rain?~มีโอกาสฝนตกไหม
+character|ตัวละคร, นิสัย|ชนิดคำ: คำนาม||2|He has a strong character.~เขามีนิสัยเข้มแข็ง|I liked the main character.~ฉันชอบตัวละครหลัก|She is playing a funny character.~เธอกำลังเล่นบทตัวละครตลก
+charity|การกุศล|ชนิดคำ: คำนาม||2|We give money to charity.~เราบริจาคเงินให้การกุศล|She worked for a charity.~เธอทำงานให้องค์กรการกุศล|They are raising money for charity.~พวกเขากำลังระดมเงินเพื่อการกุศล
+chat|คุยเล่น, แชท|ชนิดคำ: คำนาม, คำกริยา||2|We chat after work.~เราคุยกันหลังเลิกงาน|I chatted with my friend.~ฉันคุยกับเพื่อน|They are chatting online.~พวกเขากำลังแชทออนไลน์
+chef|เชฟ|ชนิดคำ: คำนาม||2|The chef cooks great food.~เชฟทำอาหารอร่อย|The chef made a new dish.~เชฟทำเมนูใหม่|The chef is preparing dinner.~เชฟกำลังเตรียมอาหารเย็น
+chemistry|เคมี|ชนิดคำ: คำนาม||2|I studied chemistry.~ฉันเรียนวิชาเคมี|He failed chemistry.~เขาสอบตกวิชาเคมี|She is teaching chemistry.~เธอกำลังสอนเคมี
+chip|มันฝรั่งทอด, ชิป|ชนิดคำ: คำนาม||2|I like fish and chips.~ฉันชอบปลากับมันฝรั่งทอด|The phone has a new chip.~โทรศัพท์มีชิปใหม่|He is eating chips.~เขากำลังกินมันฝรั่งทอด
+choice|ทางเลือก|ชนิดคำ: คำนาม||2|You have a choice.~คุณมีทางเลือก|He made a good choice.~เขาเลือกได้ดี|She is making her choice now.~เธอกำลังตัดสินใจเลือก
+church|โบสถ์|ชนิดคำ: คำนาม||2|The church is old.~โบสถ์เก่าแก่|They married in a church.~พวกเขาแต่งงานในโบสถ์|People are going to church.~ผู้คนกำลังไปโบสถ์
+cigarette|บุหรี่|ชนิดคำ: คำนาม||2|No cigarettes on site.~ห้ามสูบบุหรี่ในไซต์|He gave up cigarettes.~เขาเลิกบุหรี่แล้ว|He is smoking a cigarette.~เขากำลังสูบบุหรี่
+circle|วงกลม|ชนิดคำ: คำนาม, คำกริยา||2|Draw a circle.~วาดวงกลม|We sat in a circle.~เรานั่งเป็นวงกลม|Birds are flying in circles.~นกกำลังบินวน
+climate|ภูมิอากาศ|ชนิดคำ: คำนาม||2|Thailand has a hot climate.~ไทยมีภูมิอากาศร้อน|The climate was dry.~ภูมิอากาศแห้ง|The climate is changing.~ภูมิอากาศกำลังเปลี่ยน
+clothing|เสื้อผ้า|ชนิดคำ: คำนาม||2|Wear safety clothing.~สวมชุดเซฟตี้|She sells clothing.~เธอขายเสื้อผ้า|He is buying work clothing.~เขากำลังซื้อชุดทำงาน
+cloud|เมฆ|ชนิดคำ: คำนาม||2|The cloud looks dark.~เมฆดูดำ|Clouds covered the sun.~เมฆบังดวงอาทิตย์|Clouds are coming in.~เมฆกำลังเข้ามา
+coach|โค้ช, รถโค้ช|ชนิดคำ: คำนาม, คำกริยา||2|The coach trains the team.~โค้ชฝึกทีม|We took a coach to Pattaya.~เรานั่งรถบัสไปพัทยา|The coach is shouting.~โค้ชกำลังตะโกน
+coast|ชายฝั่ง|ชนิดคำ: คำนาม||2|We live near the coast.~เราอยู่ใกล้ชายฝั่ง|We drove along the coast.~เราขับรถเลียบชายฝั่ง|The storm is hitting the coast.~พายุกำลังเข้าชายฝั่ง
+code|รหัส, โค้ด|ชนิดคำ: คำนาม||2|Enter the code.~ใส่รหัส|He wrote the code.~เขาเขียนโค้ด|She is checking the building code.~เธอกำลังตรวจข้อบังคับอาคาร
+colleague|เพื่อนร่วมงาน|ชนิดคำ: คำนาม||2|My colleague is from Japan.~เพื่อนร่วมงานฉันมาจากญี่ปุ่น|I helped a colleague.~ฉันช่วยเพื่อนร่วมงาน|My colleague is on leave.~เพื่อนร่วมงานกำลังลาพัก
+column|เสา, คอลัมน์|ชนิดคำ: คำนาม||2|The column is concrete.~เสาเป็นคอนกรีต|He read the second column.~เขาอ่านคอลัมน์ที่สอง|They are pouring the columns.~พวกเขากำลังเทเสา
+comedy|ตลก, ภาพยนตร์ตลก|ชนิดคำ: คำนาม||2|I like comedy.~ฉันชอบหนังตลก|We watched a comedy.~เราดูหนังตลก|He is writing a comedy.~เขากำลังเขียนบทตลก
+comment|ความคิดเห็น|ชนิดคำ: คำนาม, คำกริยา||2|Leave a comment.~แสดงความคิดเห็น|He commented on my work.~เขาให้ความเห็นต่องานฉัน|People are commenting online.~ผู้คนกำลังคอมเมนต์ออนไลน์
+community|ชุมชน|ชนิดคำ: คำนาม||2|Our community is friendly.~ชุมชนของเราเป็นมิตร|The community built a school.~ชุมชนสร้างโรงเรียน|The community is growing.~ชุมชนกำลังขยาย
+competition|การแข่งขัน|ชนิดคำ: คำนาม||2|The competition is strong.~การแข่งขันสูง|She won the competition.~เธอชนะการแข่งขัน|They are entering a competition.~พวกเขากำลังลงแข่งขัน
+condition|สภาพ, เงื่อนไข|ชนิดคำ: คำนาม||2|The car is in good condition.~รถสภาพดี|He agreed on one condition.~เขาตกลงด้วยเงื่อนไขหนึ่งข้อ|We are checking the condition.~เรากำลังตรวจสภาพ
+conference|การประชุมใหญ่|ชนิดคำ: คำนาม||2|I go to a conference every year.~ฉันไปงานประชุมทุกปี|She spoke at a conference.~เธอพูดในงานประชุม|They are holding a conference.~พวกเขากำลังจัดงานประชุม
+context|บริบท|ชนิดคำ: คำนาม||2|Read the word in context.~อ่านคำในบริบท|He explained the context.~เขาอธิบายบริบท|We are looking at the context.~เรากำลังดูบริบท
+continent|ทวีป|ชนิดคำ: คำนาม||2|Asia is a big continent.~เอเชียเป็นทวีปใหญ่|They traveled across the continent.~พวกเขาเดินทางทั่วทวีป|The company is growing on every continent.~บริษัทกำลังขยายไปทุกทวีป
+control|ควบคุม|ชนิดคำ: คำนาม, คำกริยา||2|I control the budget.~ฉันคุมงบประมาณ|He controlled the crane.~เขาบังคับเครน|She is controlling the traffic.~เธอกำลังคุมการจราจร
+cooker|เตาหุงต้ม|ชนิดคำ: คำนาม||2|We have a gas cooker.~เรามีเตาแก๊ส|She bought a rice cooker.~เธอซื้อหม้อหุงข้าว|The cooker is getting hot.~เตากำลังร้อน
+copy|สำเนา, คัดลอก|ชนิดคำ: คำนาม, คำกริยา||2|Make a copy of this.~ถ่ายสำเนาอันนี้|He copied the file.~เขาคัดลอกไฟล์|She is copying the drawings.~เธอกำลังถ่ายสำเนาแบบ
+corner|มุม|ชนิดคำ: คำนาม||2|The shop is on the corner.~ร้านอยู่หัวมุม|He turned the corner.~เขาเลี้ยวหัวมุม|She is sitting in the corner.~เธอกำลังนั่งอยู่มุมห้อง
+count|นับ|ชนิดคำ: คำนาม, คำกริยา||2|I count the bags every day.~ฉันนับถุงทุกวัน|He counted the money.~เขานับเงินแล้ว|She is counting the workers.~เธอกำลังนับคนงาน
+couple|คู่, สองสาม|ชนิดคำ: คำนาม||2|A young couple lives next door.~คู่หนุ่มสาวอยู่บ้านข้างๆ|We waited a couple of hours.~เรารอสองสามชั่วโมง|The couple is dancing.~คู่รักกำลังเต้นรำ
+cover|ปิด, คลุม|ชนิดคำ: คำนาม, คำกริยา||2|Cover the cement.~คลุมปูนไว้|Snow covered the road.~หิมะปกคลุมถนน|He is covering the hole.~เขากำลังปิดหลุม
+credit|เครดิต|ชนิดคำ: คำนาม, คำกริยา||2|I pay by credit card.~ฉันจ่ายด้วยบัตรเครดิต|He got credit for the idea.~เขาได้รับเครดิตจากไอเดีย|The shop is giving credit.~ร้านกำลังให้ซื้อเชื่อ
+crime|อาชญากรรม|ชนิดคำ: คำนาม||2|Crime is low here.~อาชญากรรมที่นี่น้อย|He reported the crime.~เขาแจ้งความ|Crime is rising in the city.~อาชญากรรมกำลังเพิ่มในเมือง
+cross|ข้าม, กากบาท|ชนิดคำ: คำนาม, คำกริยา||2|Cross the road carefully.~ข้ามถนนอย่างระวัง|He crossed the bridge.~เขาข้ามสะพาน|She is crossing the street.~เธอกำลังข้ามถนน
+crowd|ฝูงชน|ชนิดคำ: คำนาม||2|A crowd watches the game.~ฝูงชนดูการแข่งขัน|The crowd cheered.~ฝูงชนส่งเสียงเชียร์|A crowd is gathering.~ฝูงชนกำลังรวมตัว
+cry|ร้องไห้|ชนิดคำ: คำนาม, คำกริยา||2|Babies cry a lot.~ทารกร้องไห้บ่อย|She cried at the movie.~เธอร้องไห้ตอนดูหนัง|The baby is crying.~เด็กกำลังร้องไห้
+cupboard|ตู้|ชนิดคำ: คำนาม||2|The cups are in the cupboard.~ถ้วยอยู่ในตู้|He fixed the cupboard door.~เขาซ่อมประตูตู้|She is cleaning the cupboard.~เธอกำลังทำความสะอาดตู้
+cycle|ปั่นจักรยาน, รอบ|ชนิดคำ: คำนาม, คำกริยา||2|I cycle to work.~ฉันปั่นจักรยานไปทำงาน|We cycled around the lake.~เราปั่นรอบทะเลสาบ|He is cycling up the hill.~เขากำลังปั่นขึ้นเขา
+danger|อันตราย|ชนิดคำ: คำนาม||2|Danger! Keep out.~อันตราย ห้ามเข้า|He saw the danger.~เขาเห็นอันตราย|The workers are in danger.~คนงานกำลังตกอยู่ในอันตราย
+data|ข้อมูล|ชนิดคำ: คำนาม||2|We need more data.~เราต้องการข้อมูลเพิ่ม|She checked the data.~เธอตรวจข้อมูลแล้ว|He is entering data.~เขากำลังป้อนข้อมูล
+deal|ข้อตกลง, จัดการ|ชนิดคำ: คำนาม, คำกริยา||2|It is a good deal.~เป็นดีลที่ดี|We made a deal.~เราตกลงกันแล้ว|He is dealing with the problem.~เขากำลังจัดการปัญหา
+death|ความตาย|ชนิดคำ: คำนาม||2|Death is part of life.~ความตายเป็นส่วนหนึ่งของชีวิต|His death was sudden.~เขาเสียชีวิตกะทันหัน|The news of his death is spreading.~ข่าวการเสียชีวิตของเขากำลังแพร่ไป
+decision|การตัดสินใจ|ชนิดคำ: คำนาม||2|It is your decision.~เป็นการตัดสินใจของคุณ|He made a quick decision.~เขาตัดสินใจเร็ว|We are making a decision today.~เรากำลังตัดสินใจวันนี้
+degree|องศา, ปริญญา|ชนิดคำ: คำนาม||2|It is 35 degrees today.~วันนี้ 35 องศา|She got a degree in law.~เธอได้ปริญญากฎหมาย|He is studying for a degree.~เขากำลังเรียนปริญญา
+dentist|ทันตแพทย์|ชนิดคำ: คำนาม||2|I see the dentist twice a year.~ฉันไปหาหมอฟันปีละสองครั้ง|The dentist fixed my tooth.~หมอฟันรักษาฟันฉัน|The dentist is checking her teeth.~หมอฟันกำลังตรวจฟันเธอ
+department|แผนก|ชนิดคำ: คำนาม||2|He works in the sales department.~เขาทำงานแผนกขาย|She moved to a new department.~เธอย้ายแผนก|The department is hiring.~แผนกกำลังรับคน
+desert|ทะเลทราย|ชนิดคำ: คำนาม, คำกริยา||2|The desert is hot.~ทะเลทรายร้อน|They crossed the desert.~พวกเขาข้ามทะเลทราย|Camels are walking in the desert.~อูฐกำลังเดินในทะเลทราย
+designer|นักออกแบบ|ชนิดคำ: คำนาม||2|She is a designer.~เธอเป็นนักออกแบบ|The designer changed the plan.~ผู้ออกแบบเปลี่ยนแบบ|The designer is drawing a new layout.~นักออกแบบกำลังวาดผังใหม่
+detective|นักสืบ|ชนิดคำ: คำนาม||2|He reads detective stories.~เขาอ่านนิยายนักสืบ|The detective found the answer.~นักสืบพบคำตอบ|The detective is asking questions.~นักสืบกำลังถามคำถาม
+device|อุปกรณ์|ชนิดคำ: คำนาม||2|This device measures noise.~อุปกรณ์นี้วัดเสียง|He bought a new device.~เขาซื้ออุปกรณ์ใหม่|She is charging her device.~เธอกำลังชาร์จอุปกรณ์
+diary|ไดอารี่, สมุดบันทึก|ชนิดคำ: คำนาม||2|I write in my diary.~ฉันเขียนไดอารี่|She lost her diary.~เธอทำไดอารี่หาย|He is checking his diary.~เขากำลังดูตารางนัดในสมุด`,
 "A2 · คำคุณศัพท์":`able|สามารถ|ชนิดคำ: คำคุณศัพท์||2|I am able to swim.~ฉันว่ายน้ำได้|He was able to fix it.~เขาซ่อมได้|She is able to work today.~วันนี้เธอทำงานได้
 active|กระตือรือร้น, คล่องแคล่ว|ชนิดคำ: คำคุณศัพท์||2|My grandma is very active.~ยายยังแข็งแรงคล่องแคล่ว|He was active in sports.~เขาเล่นกีฬาเป็นประจำ|She is staying active.~เธอกำลังรักษาความกระฉับกระเฉง
 alive|ยังมีชีวิตอยู่|ชนิดคำ: คำคุณศัพท์||2|The fish is still alive.~ปลายังมีชีวิตอยู่|The plant was alive.~ต้นไม้ยังไม่ตาย|The city is coming alive at night.~เมืองกำลังคึกคักตอนกลางคืน
@@ -1360,7 +1426,24 @@ blank|ว่าง, ช่องว่าง|ชนิดคำ: คำคุณ
 bottom|ด้านล่าง, ก้น|ชนิดคำ: คำคุณศัพท์, คำนาม||2|Sign at the bottom.~เซ็นที่ด้านล่าง|It fell to the bottom.~มันตกลงไปก้นบ่อ|The fish are swimming at the bottom.~ปลากำลังว่ายอยู่ที่ก้นบ่อ
 bright|สว่าง, ฉลาด|ชนิดคำ: คำคุณศัพท์||2|The room is bright.~ห้องสว่าง|She was a bright student.~เธอเป็นนักเรียนหัวดี|The sun is shining bright.~แดดกำลังส่องจ้า
 brilliant|ยอดเยี่ยม, ฉลาดมาก|ชนิดคำ: คำคุณศัพท์||2|That is a brilliant idea.~เป็นไอเดียที่ยอดเยี่ยม|The show was brilliant.~การแสดงยอดเยี่ยม|You are doing brilliant work.~คุณกำลังทำงานได้ยอดเยี่ยม
-broken|แตก, เสีย|ชนิดคำ: คำคุณศัพท์||2|My phone is broken.~โทรศัพท์ฉันเสีย|The window was broken.~หน้าต่างแตก|He is fixing the broken chair.~เขากำลังซ่อมเก้าอี้ที่หัก`,
+broken|แตก, เสีย|ชนิดคำ: คำคุณศัพท์||2|My phone is broken.~โทรศัพท์ฉันเสีย|The window was broken.~หน้าต่างแตก|He is fixing the broken chair.~เขากำลังซ่อมเก้าอี้ที่หัก
+careful|ระมัดระวัง|ชนิดคำ: คำคุณศัพท์||2|Be careful on the ladder.~ระวังตอนขึ้นบันได|He was careful with the glass.~เขาระวังกับกระจก|She is being careful.~เธอกำลังระมัดระวัง
+certain|แน่นอน, บางอย่าง|ชนิดคำ: คำคุณศัพท์||2|I am certain he will come.~ฉันแน่ใจว่าเขาจะมา|He was certain about the price.~เขามั่นใจเรื่องราคา|Certain parts are missing.~บางชิ้นส่วนหายไป
+classical|คลาสสิก|ชนิดคำ: คำคุณศัพท์||2|I like classical music.~ฉันชอบเพลงคลาสสิก|We heard classical music.~เราฟังเพลงคลาสสิก|She is playing classical piano.~เธอกำลังเล่นเปียโนคลาสสิก
+clear|ชัดเจน, ใส|ชนิดคำ: คำคุณศัพท์, คำกริยา||2|The water is clear.~น้ำใส|His plan was clear.~แผนของเขาชัดเจน|The sky is clearing up.~ท้องฟ้ากำลังเปิด
+clever|ฉลาด|ชนิดคำ: คำคุณศัพท์||2|She is very clever.~เธอฉลาดมาก|It was a clever idea.~เป็นไอเดียที่ฉลาด|He is being clever.~เขากำลังทำตัวฉลาด
+closed|ปิด|ชนิดคำ: คำคุณศัพท์||2|The shop is closed.~ร้านปิด|The road was closed.~ถนนปิด|The office is staying closed today.~ออฟฟิศปิดวันนี้
+comfortable|สบาย|ชนิดคำ: คำคุณศัพท์||2|This chair is comfortable.~เก้าอี้ตัวนี้นั่งสบาย|The bed was comfortable.~เตียงนอนสบาย|Are you feeling comfortable?~คุณรู้สึกสบายไหม
+connected|เชื่อมต่อแล้ว|ชนิดคำ: คำคุณศัพท์||2|The two rooms are connected.~สองห้องเชื่อมกัน|Everything was connected.~ทุกอย่างต่อเรียบร้อย|Are you connected to Wi-Fi?~คุณต่อไวไฟอยู่ไหม
+crazy|บ้า|ชนิดคำ: คำคุณศัพท์||2|That idea is crazy.~ไอเดียนั้นบ้าไปแล้ว|The traffic was crazy.~รถติดบ้าคลั่ง|The fans are going crazy.~แฟนๆ กำลังคลั่ง
+creative|สร้างสรรค์|ชนิดคำ: คำคุณศัพท์||2|She is very creative.~เธอมีความคิดสร้างสรรค์มาก|It was a creative design.~เป็นแบบที่สร้างสรรค์|He is being creative.~เขากำลังคิดสร้างสรรค์
+criminal|อาชญากร|ชนิดคำ: คำคุณศัพท์, คำนาม||2|The criminal ran away.~คนร้ายหนีไป|Police caught the criminal.~ตำรวจจับคนร้ายได้|They are looking for the criminal.~พวกเขากำลังตามหาคนร้าย
+crowded|แออัด|ชนิดคำ: คำคุณศัพท์||2|The train is crowded.~รถไฟแออัด|The market was crowded.~ตลาดคนแน่น|The beach is getting crowded.~ชายหาดกำลังคนเยอะขึ้น
+curly|หยิก|ชนิดคำ: คำคุณศัพท์||2|She has curly hair.~เธอผมหยิก|His hair was curly.~ผมเขาหยิก|Her hair is getting curly in the rain.~ผมเธอกำลังหยิกเพราะฝน
+daily|ประจำวัน|ชนิดคำ: คำคุณศัพท์, คำวิเศษณ์||2|I write a daily report.~ฉันเขียนรายงานประจำวัน|He checked the site daily.~เขาตรวจไซต์ทุกวัน|We are holding daily meetings.~เรากำลังประชุมทุกวัน
+dead|ตาย|ชนิดคำ: คำคุณศัพท์||2|The plant is dead.~ต้นไม้ตายแล้ว|The battery was dead.~แบตหมด|The tree is dying. Soon it will be dead.~ต้นไม้กำลังจะตาย อีกไม่นานคงตายแล้ว
+deep|ลึก|ชนิดคำ: คำคุณศัพท์, คำวิเศษณ์||2|The pool is deep.~สระลึก|The hole was very deep.~หลุมลึกมาก|The water is getting deep.~น้ำกำลังลึกขึ้น
+digital|ดิจิทัล|ชนิดคำ: คำคุณศัพท์||2|I use a digital camera.~ฉันใช้กล้องดิจิทัล|We went digital last year.~เราเปลี่ยนเป็นระบบดิจิทัลปีที่แล้ว|The world is going digital.~โลกกำลังเป็นดิจิทัล`,
 "A2 · คำวิเศษณ์":`abroad|ต่างประเทศ|ชนิดคำ: คำวิเศษณ์||2|I work abroad.~ฉันทำงานต่างประเทศ|She studied abroad.~เธอเรียนต่างประเทศ|He is traveling abroad.~เขากำลังเดินทางไปต่างประเทศ
 actually|จริงๆ แล้ว|ชนิดคำ: คำวิเศษณ์||2|Actually, I like it.~จริงๆ แล้วฉันชอบนะ|He actually finished early.~จริงๆ แล้วเขาเสร็จเร็ว|It is actually raining now.~จริงๆ แล้วตอนนี้ฝนกำลังตก
 almost|เกือบ|ชนิดคำ: คำวิเศษณ์||2|I am almost ready.~ฉันเกือบพร้อมแล้ว|He almost fell.~เขาเกือบล้ม|We are almost finishing.~เรากำลังจะเสร็จแล้ว
@@ -1369,7 +1452,14 @@ already|แล้ว (เร็วกว่าคาด)|ชนิดคำ: ค
 any more|อีกต่อไป|ชนิดคำ: คำวิเศษณ์||2|I don't smoke any more.~ฉันไม่สูบบุหรี่แล้ว|He didn't call any more.~เขาไม่โทรมาอีกเลย|She isn't working here any more.~เธอไม่ได้ทำงานที่นี่แล้ว
 anyway|ยังไงก็ตาม|ชนิดคำ: คำวิเศษณ์||2|It was late, but I went anyway.~ดึกแล้ว แต่ฉันก็ไปอยู่ดี|He called anyway.~เขาโทรมาอยู่ดี|Anyway, we are leaving now.~ยังไงก็ตาม เรากำลังจะไปแล้ว
 anywhere|ที่ไหนก็ได้|ชนิดคำ: คำวิเศษณ์, คำสรรพนาม||2|You can sit anywhere.~นั่งตรงไหนก็ได้|I didn't go anywhere.~ฉันไม่ได้ไปไหนเลย|He is not going anywhere.~เขาไม่ได้กำลังจะไปไหน
-badly|อย่างแย่|ชนิดคำ: คำวิเศษณ์||2|He sings badly.~เขาร้องเพลงแย่|The car was badly damaged.~รถเสียหายหนัก|The team is playing badly.~ทีมกำลังเล่นได้แย่`,
+badly|อย่างแย่|ชนิดคำ: คำวิเศษณ์||2|He sings badly.~เขาร้องเพลงแย่|The car was badly damaged.~รถเสียหายหนัก|The team is playing badly.~ทีมกำลังเล่นได้แย่
+carefully|อย่างระมัดระวัง|ชนิดคำ: คำวิเศษณ์||2|Drive carefully.~ขับรถระวังๆ|He checked it carefully.~เขาตรวจอย่างละเอียด|She is reading carefully.~เธอกำลังอ่านอย่างตั้งใจ
+certainly|แน่นอน|ชนิดคำ: คำวิเศษณ์||2|I will certainly help.~ฉันจะช่วยแน่นอน|He certainly worked hard.~เขาทำงานหนักจริงๆ|It is certainly getting hot.~อากาศกำลังร้อนขึ้นแน่ๆ
+clearly|อย่างชัดเจน|ชนิดคำ: คำวิเศษณ์||2|Please speak clearly.~กรุณาพูดให้ชัด|He clearly explained it.~เขาอธิบายชัดเจน|She is clearly tired.~เห็นชัดว่าเธอเหนื่อย
+completely|อย่างสมบูรณ์|ชนิดคำ: คำวิเศษณ์||2|I completely agree.~ฉันเห็นด้วยทุกอย่าง|The wall was completely dry.~ผนังแห้งสนิท|The road is completely closed.~ถนนปิดหมดเลย
+correctly|อย่างถูกต้อง|ชนิดคำ: คำวิเศษณ์||2|Spell it correctly.~สะกดให้ถูกต้อง|He answered correctly.~เขาตอบถูก|Is it working correctly?~มันทำงานถูกต้องไหม
+definitely|แน่นอน|ชนิดคำ: คำวิเศษณ์||2|I will definitely come.~ฉันจะมาแน่นอน|He definitely saw it.~เขาเห็นแน่ๆ|It is definitely raining.~ฝนกำลังตกแน่นอน
+differently|อย่างแตกต่าง|ชนิดคำ: คำวิเศษณ์||2|We think differently.~เราคิดต่างกัน|He did it differently.~เขาทำอีกแบบ|She is acting differently today.~วันนี้เธอทำตัวแปลกไป`,
 "A2 · คำกริยา":`accept|ยอมรับ|ชนิดคำ: คำกริยา||2|I accept your offer.~ฉันรับข้อเสนอของคุณ|She accepted the job.~เธอรับงานนั้นแล้ว|They are accepting new orders.~พวกเขากำลังรับออร์เดอร์ใหม่
 achieve|บรรลุ, ทำสำเร็จ|ชนิดคำ: คำกริยา||2|Hard work helps you achieve goals.~การทำงานหนักช่วยให้บรรลุเป้าหมาย|We achieved our target.~เราทำได้ตามเป้า|She is achieving a lot.~เธอกำลังประสบความสำเร็จมาก
 advertise|โฆษณา|ชนิดคำ: คำกริยา||2|We advertise on Facebook.~เราโฆษณาทางเฟซบุ๊ก|They advertised the house.~พวกเขาลงประกาศขายบ้าน|She is advertising her shop.~เธอกำลังโฆษณาร้าน
@@ -1384,7 +1474,19 @@ avoid|หลีกเลี่ยง|ชนิดคำ: คำกริยา||
 behave|ประพฤติ|ชนิดคำ: คำกริยา||2|Kids behave well here.~เด็กๆ ที่นี่ประพฤติดี|He behaved badly.~เขาทำตัวไม่ดี|The dog is behaving well.~สุนัขกำลังทำตัวดี
 belong|เป็นของ|ชนิดคำ: คำกริยา||2|This bag belongs to me.~กระเป๋านี้เป็นของฉัน|The land belonged to his father.~ที่ดินเคยเป็นของพ่อเขา|Who does this belong to?~อันนี้เป็นของใคร
 boil|ต้ม, เดือด|ชนิดคำ: คำกริยา||2|Water boils at 100 degrees.~น้ำเดือดที่ 100 องศา|She boiled the eggs.~เธอต้มไข่|The water is boiling.~น้ำกำลังเดือด
-borrow|ยืม|ชนิดคำ: คำกริยา||2|Can I borrow your pen?~ขอยืมปากกาหน่อย|He borrowed my car.~เขายืมรถฉัน|She is borrowing money.~เธอกำลังยืมเงิน`,
+borrow|ยืม|ชนิดคำ: คำกริยา||2|Can I borrow your pen?~ขอยืมปากกาหน่อย|He borrowed my car.~เขายืมรถฉัน|She is borrowing money.~เธอกำลังยืมเงิน
+celebrate|ฉลอง|ชนิดคำ: คำกริยา||2|We celebrate New Year together.~เราฉลองปีใหม่ด้วยกัน|They celebrated the opening.~พวกเขาฉลองการเปิดงาน|We are celebrating his birthday.~เรากำลังฉลองวันเกิดเขา
+collect|เก็บ, สะสม|ชนิดคำ: คำกริยา||2|I collect stamps.~ฉันสะสมแสตมป์|He collected the rubbish.~เขาเก็บขยะแล้ว|She is collecting data.~เธอกำลังเก็บข้อมูล
+communicate|สื่อสาร|ชนิดคำ: คำกริยา||2|We communicate by LINE.~เราสื่อสารทางไลน์|He communicated the plan.~เขาสื่อสารแผนแล้ว|They are communicating well.~พวกเขากำลังสื่อสารกันได้ดี
+compete|แข่งขัน|ชนิดคำ: คำกริยา||2|Shops compete on price.~ร้านค้าแข่งกันด้านราคา|He competed in a race.~เขาลงแข่งวิ่ง|Five teams are competing.~ห้าทีมกำลังแข่งขัน
+complain|บ่น, ร้องเรียน|ชนิดคำ: คำกริยา||2|He always complains.~เขาบ่นตลอด|The client complained about noise.~ลูกค้าร้องเรียนเรื่องเสียงดัง|Neighbours are complaining.~เพื่อนบ้านกำลังร้องเรียน
+connect|เชื่อมต่อ|ชนิดคำ: คำกริยา||2|Connect the cable here.~ต่อสายตรงนี้|He connected the pipes.~เขาต่อท่อแล้ว|The phone is connecting.~โทรศัพท์กำลังเชื่อมต่อ
+consider|พิจารณา|ชนิดคำ: คำกริยา||2|I consider every option.~ฉันพิจารณาทุกทางเลือก|We considered the cost.~เราพิจารณาต้นทุนแล้ว|She is considering a new job.~เธอกำลังพิจารณางานใหม่
+contain|บรรจุ, มี|ชนิดคำ: คำกริยา||2|This box contains tools.~กล่องนี้มีเครื่องมือ|The bag contained money.~กระเป๋ามีเงินอยู่|The report is containing errors.~รายงานมีข้อผิดพลาด
+continue|ดำเนินต่อ|ชนิดคำ: คำกริยา||2|We continue after lunch.~เราทำต่อหลังมื้อกลางวัน|He continued working.~เขาทำงานต่อ|The rain is continuing.~ฝนยังตกต่อเนื่อง
+depend|ขึ้นอยู่กับ|ชนิดคำ: คำกริยา||2|It depends on the weather.~ขึ้นอยู่กับอากาศ|We depended on him.~เราพึ่งเขา|The price is depending on size.~ราคาขึ้นอยู่กับขนาด
+destroy|ทำลาย|ชนิดคำ: คำกริยา||2|Fire destroys forests.~ไฟทำลายป่า|The storm destroyed the roof.~พายุทำลายหลังคา|Termites are destroying the wood.~ปลวกกำลังทำลายไม้
+develop|พัฒนา|ชนิดคำ: คำกริยา||2|We develop new apps.~เราพัฒนาแอปใหม่|He developed a new system.~เขาพัฒนาระบบใหม่|The area is developing fast.~พื้นที่กำลังพัฒนาเร็ว`,
 "A2 · คำบุพบท":`according to|ตามที่, อ้างอิงจาก|ชนิดคำ: คำบุพบท||2|According to the plan, we start today.~ตามแผน เราเริ่มวันนี้|According to him, it was late.~ตามที่เขาบอก มันมาช้า|According to the news, it is raining.~ตามข่าว ฝนกำลังตก
 against|ต่อต้าน, พิง|ชนิดคำ: คำบุพบท||2|I am against the plan.~ฉันไม่เห็นด้วยกับแผน|He leaned against the wall.~เขาพิงกำแพง|We are playing against a strong team.~เรากำลังแข่งกับทีมที่แข็ง
 among|ท่ามกลาง, ในหมู่|ชนิดคำ: คำบุพบท||2|He is popular among workers.~เขาเป็นที่ชื่นชอบในหมู่คนงาน|We shared the food among us.~เราแบ่งอาหารกันในกลุ่ม|She is sitting among friends.~เธอกำลังนั่งอยู่ท่ามกลางเพื่อนๆ`,
@@ -2394,7 +2496,107 @@ brush=บรัช|1
 burn=เบอร์น|1
 businessman=บิซ-นะ-สแมน|1
 button=บัท-เทิน|1
-camp=แคมพ์|1`.split("\n")){const[k,v]=l.split("=");const[p,s]=v.split("|");PR[k]={p,s:s.split(",").map(Number)}}
+camp=แคมพ์|1
+camping=แคม-พิ้ง|1
+care=แคร์|1
+careful=แคร์-เฟิล|1
+carefully=แคร์-ฟะ-ลี|1
+carpet=คาร์-พิท|1
+cartoon=คาร์-ทูน|2
+case=เคส|1
+cash=แคช|1
+castle=แคส-เซิล|1
+catch=แคช|1
+cause=คอซ|1
+celebrate=เซล-ลิ-เบรท|1
+celebrity=ซะ-เล-บระ-ที|2
+certain=เซอร์-เทิน|1
+certainly=เซอร์ทน์-ลี|1
+chance=แชนส์|1
+character=แค-เริค-เทอร์|1
+charity=แช-ระ-ที|1
+chat=แชท|1
+chef=เชฟ|1
+chemistry=เคม-มิ-สตรี|1
+chip=ชิพ|1
+choice=ชอยส์|1
+church=เชอร์ช|1
+cigarette=ซิก-กะ-เรท|1
+circle=เซอร์-เคิล|1
+classical=แคลส-ซิ-เคิล|1
+clear=เคลียร์|1
+clearly=เคลียร์-ลี|1
+clever=เคลฟ-เวอร์|1
+climate=ไคล-เมิท|1
+closed=โคลซด์|1
+clothing=โคล-ดิ้ง|1
+cloud=เคลาด์|1
+coach=โคช|1
+coast=โคสท์|1
+code=โคด|1
+colleague=คอ-ลีก|1
+collect=คะ-เลคท์|2
+column=คอ-เลิม|1
+comedy=คอ-มะ-ดี|1
+comfortable=คัมฟ์-ทะ-เบิล|1
+comment=คอ-เมนท์|1
+communicate=คะ-มิว-นิ-เคท|2
+community=คะ-มิว-นะ-ที|2
+compete=เคิม-พีท|2
+competition=คอม-พะ-ทิช-ชั่น|3,1
+complain=เคิม-เพลน|2
+completely=เคิม-พลีท-ลี|2
+condition=เคิน-ดิช-ชั่น|2
+conference=คอน-ฟะ-เรินส์|1
+connect=คะ-เนคท์|2
+connected=คะ-เนค-ทิด|2
+consider=เคิน-ซิด-เดอร์|2
+contain=เคิน-เทน|2
+context=คอน-เทคสท์|1
+continent=คอน-ทิ-เนินท์|1
+continue=เคิน-ทิ-นิว|2
+control=เคิน-โทรล|2
+cooker=คุค-เคอร์|1
+copy=คอ-พี|1
+corner=คอร์-เนอร์|1
+correctly=คะ-เรคท์-ลี|2
+count=เคาท์|1
+couple=คัพ-เพิล|1
+cover=คัฟ-เวอร์|1
+crazy=เคร-ซี|1
+creative=ครี-เอ-ทิฟ|2
+credit=เครด-ดิท|1
+crime=ไครม์|1
+criminal=คริม-มินล์|1
+cross=ครอส|1
+crowd=เคราด์|1
+crowded=เครา-ดิด|1
+cry=ไคร|1
+cupboard=คับ-เบอร์ด|1
+curly=เคอร์-ลี|1
+cycle=ไซ-เคิล|1
+daily=เด-ลี|1
+danger=เดน-เจอร์|1
+data=เด-ทะ|1
+dead=เดด|1
+deal=ดีล|1
+death=เดธ|1
+decision=ดิ-ซิช-ชั่น|2
+deep=ดีพ|1
+definitely=เดฟ-ฟิ-เนิท-ลี|1
+degree=ดิ-กรี|2
+dentist=เดน-ทิสท์|1
+department=ดิ-พาร์ท-เมินท์|2
+depend=ดิ-เพนด์|2
+desert=เดซ-เซอร์ท|1
+designer=ดิ-ไซ-เนอร์|2
+destroy=ดิ-สตรอย|2
+detective=ดิ-เทค-ทิฟ|2
+develop=ดิ-เวล-เลิพ|2
+device=ดิ-ไวส์|2
+diary=ไดเออร์-รี|1
+differently=ดิ-เฟรินท์-ลี|1
+digital=ดิด-จิ-เทิล|1`.split("\n")){const[k,v]=l.split("=");const[p,s]=v.split("|");PR[k]={p,s:s.split(",").map(Number)}}
 for(const w of W){const x=PR[w.e];w.p=x?x.p:"";w.st=x?x.s:[1]}
 /* AREA Speaking Lab terms (shared word bank). Thai readings generated from AREA's IPA → w.auto */
 const AREA_WORDS={"c":[],"r":[]};
@@ -2679,7 +2881,7 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
 document.addEventListener("keydown",e=>{if($("#v-card").hidden||e.target.matches("input,select"))return;
   if(e.key===" "){e.preventDefault();$("#flip").classList.toggle("on")}else if(e.key==="ArrowRight")step(1);else if(e.key==="ArrowLeft")step(-1);else if(e.key==="ArrowUp")mark(true);else if(e.key==="ArrowDown")mark(false)});
 const FACE={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-$("#cube").innerHTML=[1,2,3,4,5,6].map(n=>`<span class="f f${n}">${[...Array(9)].map((_,k)=>`<i class="${FACE[n].includes(k)?"on":""}"></i>`).join("")}</span>`).join("");
+$("#cube").innerHTML=["c0","c1","c2"].map(c=>`<span class="core ${c}"></span>`).join("")+[1,2,3,4,5,6].map(n=>`<span class="f f${n}">${[...Array(9)].map((_,k)=>`<i class="${FACE[n].includes(k)?"on":""}"></i>`).join("")}</span>`).join("");
 const ROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};let spin=0;
 function pips(n){const el=$("#pips");el.className="pips"+(n===1?" one":"");el.innerHTML=[...Array(9)].map((_,k)=>`<i class="${FACE[n].includes(k)?"on":""}"></i>`).join("")}
 const flat=()=>$("#die").classList.contains("flat");
@@ -2709,7 +2911,7 @@ document.addEventListener("keydown",e=>{if($("#v-dice").hidden||e.target.matches
 {const st=ld("ox-dsty","3d");$("#dSty").value=st;$("#die").classList.toggle("flat",st==="flat")}
 $("#dSty").addEventListener("change",e=>{sv("ox-dsty",e.target.value);$("#die").classList.toggle("flat",e.target.value==="flat")});
 face(6,true);dCount();
-const OX_VER=/*OXVER*/"11";$("#dVer").textContent=`ในแอปมี ${W.length} คำ · v${OX_VER}`;
+const OX_VER=/*OXVER*/"13";$("#dVer").textContent=`ในแอปมี ${W.length} คำ · v${OX_VER}`;
 $("#dUpd").addEventListener("click",async()=>{const b=$("#dUpd");b.disabled=true;b.textContent="กำลังตรวจ…";
   try{const r=await fetch("index.html?t="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const OX_VER=\/\*OXVER\*\/"([^"]*)"/);
     if(m&&m[1]!==OX_VER){try{const c=await caches.open("ox-v"+m[1]);await c.put("index.html",new Response(t,{headers:{"Content-Type":"text/html"}}))}catch(e){}
