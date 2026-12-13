@@ -29,7 +29,7 @@ if (miss.length) { console.error("ขาด Secrets: " + miss.join(", ")); proce
 
 const { VOCAB_UID: uid, LINE_CHANNEL_ACCESS_TOKEN: token } = process.env;
 const to = [process.env.LINE_PARTNER_USER_ID, process.env.SEND_TO_ME === "1" ? process.env.LINE_USER_ID : ""].filter(Boolean);
-const name = process.env.LEARNER_NAME || "แฟน";
+const name = process.env.LEARNER_NAME || "PP";
 
 // demo ใช้ Firebase เฉพาะตอนมี service account (เพื่อฝากไฟล์เสียงตัวอย่าง) — ไม่อ่านข้อมูลการฝึกจริง
 const hasFb = !!process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -84,18 +84,57 @@ if (fdb && uid) {
 }
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
-const lines = [`📚 สรุปฝึกศัพท์ของ${name} · ${dateTh}`];
+// ---- คำแปลไทย (SITE VOCAB จาก site-vocab/index.html, Oxford จาก public/oxford3000.json) ----
+import { readFileSync as rf } from "node:fs";
+const TH = {}, LV = {};
+try {
+  const html = rf(new URL("../site-vocab/index.html", import.meta.url), "utf8");
+  const raw = html.slice(html.indexOf("const RAW={"), html.indexOf("};", html.indexOf("const RAW={")));
+  for (const m of raw.matchAll(/^\s*(?:"[^"\n]*":\s*)?`?([^|`"\n]+)\|([^|\n]+)\|/gm)) TH[m[1].trim().toLowerCase()] = m[2].trim();
+} catch { /* ไม่มีคำแปลก็ส่งได้ */ }
+try {
+  for (const r of JSON.parse(rf(new URL("../public/oxford3000.json", import.meta.url), "utf8"))) {
+    const k = String(r[0]).toLowerCase();
+    TH[k] ??= r[1]; LV[k] = r[4];
+  }
+} catch { /* ignore */ }
+const th = (w) => { const t = TH[String(w).toLowerCase()]; return t ? t.replace(/\s*\(.*?\)\s*/g, " ").trim().slice(0, 28) : ""; };
+const knownSet = new Set(known.map((k) => String(k).toLowerCase()));
+const bullet = (w) => `• ${w}${th(w) ? ` – ${th(w)}` : ""}${knownSet.has(String(w).toLowerCase()) ? " ✓" : ""}`;
+const block = (arr, n = 5) => {
+  const out = arr.slice(0, n).map(bullet);
+  const rest = arr.slice(n);
+  if (rest.length) out.push(`และอีก ${rest.length} คำ: ${rest.slice(0, 12).join(", ")}${rest.length > 12 ? " …" : ""}`);
+  return out;
+};
+const partner = process.env.PARTNER_NAME || "";
+const goal = Number(process.env.DAILY_GOAL || 10);
+const dayTh = new Date(Date.now() + 7 * 3600e3).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const lines = [`📊 รายงานฝึกอังกฤษ · ${name}`, dayTh];
+if (partner && !demo && mode !== "test") lines.splice(1, 0, `💛 ถึง ${partner}`);
 if (total === 0 && !voice) {
-  lines.push("วันนี้ยังไม่ได้ฝึกเลย 😅", "ช่วยทักไปเตือนหน่อยนะ 💛");
+  let prev = 0; for (let o = 1; practiced(bkk(-o)); o++) prev++;
+  lines.push("", `⏸️ วันนี้ยังไม่มีการฝึก${prev > 1 ? ` (streak เดิม ${prev} วัน)` : ""}`, "💬 ส่งกำลังใจหรือทักไปเตือนได้เลยนะ");
 } else {
-  lines.push(total ? `รวม ${total} คำ${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}` : "วันนี้ไม่ได้ฝึกศัพท์ แต่ฝึกพูด 👇");
-  if (count(s)) lines.push("", `🏗️ ศัพท์ก่อสร้าง ${count(s)} คำ`, words(s).length ? list(words(s)) : "(ยังไม่มีรายชื่อคำ — อัปเดตแอปเป็นเวอร์ชันล่าสุด)");
-  if (count(x)) lines.push("", `📘 Oxford 3000 ${count(x)} คำ${x.dice ? ` · ทอย 🎲 ${x.dice} ครั้ง` : ""}`, words(x).length ? list(words(x)) : "(ยังไม่มีรายชื่อคำ — อัปเดตแอปเป็นเวอร์ชันล่าสุด)");
-  if (known.length) lines.push("", `✓ จำได้ใหม่ ${known.length} คำ: ${list(known, 20)}`);
   const qz = (s.q || 0) + (x.q || 0), qc = (s.qc || 0) + (x.qc || 0);
-  if (qz) lines.push(`📝 ทำข้อสอบ ${qz} ข้อ ถูก ${qc}`);
+  lines.push("", total
+    ? `${total >= goal ? "✅" : "📈"} วันนี้ ${total} คำ (เป้า ${goal})${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}`
+    : `🎙️ วันนี้ฝึกพูดอย่างเดียว${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}`);
+  const stats = [
+    known.length ? `จำได้ใหม่ ${known.length}` : "",
+    qz ? `ข้อสอบ ${qc}/${qz} (${Math.round((qc / qz) * 100)}%)` : "",
+    voice ? `ฝึกพูด ${mmss(voice.sec)} นาที` : "",
+  ].filter(Boolean);
+  if (stats.length) lines.push(stats.join(" · "));
+  if (count(s)) lines.push("", `🏗️ ศัพท์ก่อสร้าง (${count(s)})`, ...block(words(s)));
+  if (count(x)) {
+    const lv = [...new Set(words(x).map((w) => LV[String(w).toLowerCase()]).filter(Boolean))].sort();
+    const lvTxt = lv.length ? ` · ${lv.length > 1 ? `${lv[0]}–${lv[lv.length - 1]}` : lv[0]}` : "";
+    lines.push("", `📘 Oxford 3000 (${count(x)})${lvTxt}${x.dice ? ` · ทอย 🎲 ${x.dice}` : ""}`, ...block(words(x)));
+  }
+  if (voice) lines.push("", "🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇");
 }
-if (voice) lines.push("", `🎙️ ฝึกพูด AREA ${voice.sessions} รอบ · คลิปรวม ${mmss(voice.sec)} นาที`, "กดฟังเสียงในข้อความถัดไป 👇");
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
