@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { actions, useData } from '../lib/storage';
 import { ListenButton } from '../components/ui';
 import { oxfordUrl } from '../lib/oxford.ts';
+import { OxDice } from '../components/OxDice';
 
 /**
  * Oxford 3000 word bank (same data as the Oxford 3000 Dice app in /oxford3000/).
@@ -49,25 +50,12 @@ export function OxfordVocab() {
 
   const pills: [Filter, string][] = [['all', 'ทั้งหมด'], ['A1', 'A1'], ['A2', 'A2'], ['B1', 'B1'], ['B2', 'B2'], ['fav', '⭐ โปรด'], ['known', '✓ จำได้แล้ว'], ['new', 'ยังไม่จำ']];
 
-  if (err) return <p className="muted center-t">{err}</p>;
-  if (!rows) return <p className="muted center-t">กำลังโหลดคลังคำ Oxford 3000…</p>;
-
-  return (
-    <>
-      <p className="muted">{rows.length.toLocaleString()} คำ · ระดับ A1–B2 · แยกจากศัพท์ก่อสร้าง · ✓ จำได้ / ⭐ ซิงก์กับแอป Oxford 3000 Dice</p>
-      <input className="search" type="search" placeholder="ค้นหา เช่น accept หรือ ยอมรับ" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="pills" role="tablist">
-        {pills.map(([k, label]) => (
-          <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{label} · {rows.filter((r) => test(r, k)).length}</button>
-        ))}
-      </div>
-      <ul className="vlist">
-        {list.slice(0, limit).map((r) => {
+  const card = (r: Row, hl = false) => {
           const [en, th, pron, reading, lvl, ex, exTh, past, cont] = r;
           const isFav = favSet.has(en.toLowerCase());
           const isKnown = knownSet.has(en.toLowerCase());
           return (
-            <li key={en} className="card vitem">
+            <li key={en} className={`card vitem${hl ? ' ox-hit' : ''}`}>
               <div className="v-top">
                 <div>
                   <b className="v-en">{en}</b> <span className="pron">{pron}</span>
@@ -91,7 +79,45 @@ export function OxfordVocab() {
               </div>
             </li>
           );
-        })}
+  };
+
+  const [hit, setHit] = useState<Row | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const roll = () => {
+    const base = list.length ? list : rows ?? [];
+    const fresh = base.filter((r) => !knownSet.has(r[0].toLowerCase()));
+    let pool = (fresh.length ? fresh : base).filter((r) => !recent.includes(r[0]));
+    if (!pool.length) pool = base;
+    if (!pool.length) return null;
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    return r;
+  };
+  const land = (r: Row | null) => {
+    if (!r) return;
+    setHit(r);
+    setRecent((x) => [...x.filter((w) => w !== r[0]), r[0]].slice(-20));
+    try { const u = new SpeechSynthesisUtterance(r[0]); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
+  };
+
+  if (err) return <p className="muted center-t">{err}</p>;
+  if (!rows) return <p className="muted center-t">กำลังโหลดคลังคำ Oxford 3000…</p>;
+
+  return (
+    <>
+      <p className="muted">{rows.length.toLocaleString()} คำ · ระดับ A1–B2 · แยกจากศัพท์ก่อสร้าง · ✓ จำได้ / ⭐ ซิงก์กับแอป Oxford 3000 Dice</p>
+      <div className="ox-dicebox card">
+        <OxDice pick={roll} onLand={land} />
+        <div className="ox-dicetxt"><b>ทอยลูกเต๋า สุ่ม 1 คำ</b><span className="muted">สุ่มจากตัวกรองที่เลือก ({list.length.toLocaleString()} คำ) · คำที่ยังไม่จำมาก่อน</span></div>
+      </div>
+      {hit && <ul className="vlist">{card(hit, true)}</ul>}
+      <input className="search" type="search" placeholder="ค้นหา เช่น accept หรือ ยอมรับ" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="pills" role="tablist">
+        {pills.map(([k, label]) => (
+          <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{label} · {rows.filter((r) => test(r, k)).length}</button>
+        ))}
+      </div>
+      <ul className="vlist">
+        {list.slice(0, limit).map((r) => card(r))}
       </ul>
       {list.length > limit && <div className="center-t"><button className="btn ghost" onClick={() => setLimit(limit + PAGE)}>แสดงเพิ่ม ({list.length - limit} คำ)</button></div>}
       {list.length === 0 && <p className="muted center-t">{f === 'fav' ? 'ยังไม่มีคำโปรดใน Oxford 3000' : 'ไม่พบคำศัพท์'}</p>}

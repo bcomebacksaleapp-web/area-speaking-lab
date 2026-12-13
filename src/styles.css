@@ -212,3 +212,22 @@ details summary { cursor: pointer; }
 .booktabs button{border:0;border-radius:10px;padding:10px 8px;font:inherit;font-weight:600;background:transparent;color:inherit;cursor:pointer;min-height:44px}
 .booktabs button.on{background:var(--card,#fff);box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .booktabs small{opacity:.65;font-weight:500;margin-left:4px}
+
+/* Oxford 3000 tab: rounded 3D die (same look as Oxford 3000 Dice) */
+.ox-dicebox{display:flex;align-items:center;gap:14px;padding:8px 14px;margin:8px 0 12px}
+.ox-dicetxt{display:flex;flex-direction:column;gap:2px}.ox-dicetxt .muted{font-size:13px}
+.ox-die{flex:none;width:140px;height:160px;border:0;background:none;cursor:pointer;perspective:700px;position:relative;padding:0;-webkit-tap-highlight-color:transparent}
+.ox-die:active .ox-cube{scale:.96}
+.ox-cube{position:absolute;left:25px;top:24px;width:90px;height:90px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.15,.85,.25,1.05)}
+.ox-core{position:absolute;inset:2px;background:#e2d4b0;border-radius:8px}
+.ox-core.c1{transform:translateZ(42px)}.ox-core.c2{transform:rotateY(90deg) translateZ(42px)}.ox-core.c3{transform:rotateX(90deg) translateZ(42px)}.ox-core.c4{transform:rotateX(-90deg) translateZ(42px)}.ox-core.c5{transform:rotateY(-90deg) translateZ(42px)}.ox-core.c6{transform:rotateY(180deg) translateZ(42px)}
+.ox-f{position:absolute;inset:0;border-radius:16px;background:radial-gradient(circle at 50% 50%,#fbf6ea 0,#f4ecd8 55%,#e4d7b5 92%);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13px;gap:4px;backface-visibility:hidden}
+.ox-f i{border-radius:50%}.ox-f i.on{background:radial-gradient(circle at 35% 30%,#2b4a75,#0b2545);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}.ox-f.f1 i.on{background:radial-gradient(circle at 35% 30%,#e06b5b,#a8261c)}
+.ox-f.f1{transform:translateZ(45px)}.ox-f.f2{transform:rotateY(90deg) translateZ(45px);filter:brightness(.93)}.ox-f.f3{transform:rotateX(90deg) translateZ(45px);filter:brightness(1.05)}.ox-f.f4{transform:rotateX(-90deg) translateZ(45px);filter:brightness(.85)}.ox-f.f5{transform:rotateY(-90deg) translateZ(45px);filter:brightness(.93)}.ox-f.f6{transform:rotateY(180deg) translateZ(45px)}
+.ox-shadow{position:absolute;left:28px;right:28px;bottom:6px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(11,37,69,.35),transparent)}
+.ox-die.roll .ox-cube{animation:oxHop 1s}.ox-die.roll .ox-shadow{animation:oxSh 1s}
+@keyframes oxHop{35%{translate:0 -30px}70%{translate:0 0}82%{translate:0 -6px}}
+@keyframes oxSh{40%{transform:scale(.6);opacity:.5}}
+.vitem.ox-hit{outline:2px solid #c9a13b;animation:oxIn .35s ease-out}
+@keyframes oxIn{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.ox-cube{transition:none}.ox-die.roll .ox-cube,.ox-die.roll .ox-shadow,.vitem.ox-hit{animation:none}}
