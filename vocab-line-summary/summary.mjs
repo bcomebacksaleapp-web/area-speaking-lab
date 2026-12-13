@@ -69,7 +69,7 @@ const dateTh = new Date(Date.now() + 7 * 3600e3).toLocaleDateString("th-TH", { d
 
 // ---- กันส่งซ้ำ: รอบ schedule หลายรอบต่อวัน → ส่งเฉพาะรอบแรก ----
 const sentRef = db && uid ? db.doc(`users/${uid}/meta/lineSummary`) : null;
-if (mode === "auto" && sentRef && process.env.GITHUB_EVENT_NAME === "schedule") {
+if (mode === "auto" && sentRef && process.env.ONCE_PER_DAY) {
   const last = (await sentRef.get()).data()?.lastSent;
   if (last === today) { console.log(`วันนี้ (${today}) ส่งไปแล้ว — ข้าม`); process.exit(0); }
 }

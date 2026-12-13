@@ -1,0 +1,46 @@
+/**
+ * Area Lab — ตัวตั้งเวลาส่งสรุป LINE (Google Apps Script)
+ * ทุกวันราว 21:30 น. (±15 นาที) สั่ง GitHub workflow "Vocab - LINE daily summary" แบบ mode=scheduled
+ * (ถ้าวันนั้นส่งไปแล้ว ระบบจะข้ามเอง ไม่ส่งซ้ำ)
+ *
+ * ติดตั้งครั้งเดียว:
+ * 1) script.google.com → New project → วางโค้ดนี้ทั้งหมด → บันทึก
+ * 2) ⚙️ Project Settings → Time zone: (GMT+07:00) Bangkok
+ * 3) ⚙️ Project Settings → Script Properties → Add: GH_TOKEN = github_pat_… (สิทธิ์ Actions: Read and write เฉพาะ repo area-speaking-lab)
+ * 4) เลือกฟังก์ชัน setup → Run → อนุญาตสิทธิ์ (ครั้งแรก) — จะสร้างตัวตั้งเวลาทุกวัน 21:30
+ * 5) อยากเทส: เลือก testNow → Run (ส่งแบบ test เข้า LINE ของคุณ)
+ */
+const REPO = 'bcomebacksaleapp-web/area-speaking-lab';
+const WORKFLOW = 'vocab-line-summary.yml';
+const HOUR = 21, MINUTE = 30;
+
+function dispatch_(mode) {
+  const token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!token) throw new Error('ยังไม่ได้ใส่ GH_TOKEN ใน Script Properties');
+  const res = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    payload: JSON.stringify({ ref: 'main', inputs: { mode } }),
+    muteHttpExceptions: true,
+  });
+  const code = res.getResponseCode();
+  if (code !== 204) throw new Error(`GitHub ตอบ ${code}: ${res.getContentText().slice(0, 300)}`);
+  console.log(`สั่ง ${mode} แล้ว`);
+}
+
+/** ตัวตั้งเวลาเรียกฟังก์ชันนี้ทุกวัน */
+function dailySummary() {
+  try { dispatch_('scheduled'); }
+  catch (e) { Utilities.sleep(60 * 1000); dispatch_('scheduled'); } // ลองใหม่อีกครั้งหลัง 1 นาที
+}
+
+/** รันครั้งเดียว: ลบตัวตั้งเวลาเก่าของโปรเจกต์นี้ แล้วสร้างใหม่ทุกวัน 21:30 (±15 นาที) */
+function setup() {
+  ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('dailySummary').timeBased().everyDays(1).atHour(HOUR).nearMinute(MINUTE).inTimezone('Asia/Bangkok').create();
+  console.log(`ตั้งเวลาแล้ว: ทุกวัน ~${HOUR}:${MINUTE}`);
+}
+
+/** เทส: ส่งสรุปจริงของวันนี้เข้า LINE ของคุณคนเดียว */
+function testNow() { dispatch_('test'); }
