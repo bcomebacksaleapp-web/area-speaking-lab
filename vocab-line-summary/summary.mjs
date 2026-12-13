@@ -3,14 +3,14 @@
 // รันโดย GitHub Actions ทุกวัน ~21:30 น. ค่าลับทั้งหมดอยู่ใน GitHub Secrets ไม่อยู่ในโค้ด
 import admin from "firebase-admin";
 
-const need = ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", "LINE_PARTNER_USER_ID"];
+const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
+const need = ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
 const miss = need.filter((k) => !process.env[k]);
 if (miss.length) { console.error("ขาด Secrets: " + miss.join(", ")); process.exit(1); }
 
 const { VOCAB_UID: uid, LINE_CHANNEL_ACCESS_TOKEN: token } = process.env;
 const to = [process.env.LINE_PARTNER_USER_ID, process.env.SEND_TO_ME === "1" ? process.env.LINE_USER_ID : ""].filter(Boolean);
 const name = process.env.LEARNER_NAME || "แฟน";
-const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น)
 
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
@@ -52,7 +52,7 @@ if (total === 0) {
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
-const targets = mode === "test" ? [process.env.LINE_USER_ID || process.env.LINE_PARTNER_USER_ID] : to;
+const targets = mode === "test" ? [process.env.LINE_USER_ID] : to;
 const url = targets.length > 1 ? "https://api.line.me/v2/bot/message/multicast" : "https://api.line.me/v2/bot/message/push";
 const res = await fetch(url, {
   method: "POST",
