@@ -111,16 +111,48 @@ const partner = process.env.PARTNER_NAME || "";
 const goal = Number(process.env.DAILY_GOAL || 10);
 const dayTh = new Date(Date.now() + 7 * 3600e3).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-const lines = [`📊 รายงานฝึกอังกฤษ · ${name}`, dayTh];
-if (partner && !demo && mode !== "test") lines.splice(1, 0, `💛 ถึง ${partner}`);
+// ---- หลาย pattern ให้ข้อความไม่ซ้ำ/ไม่แข็ง — สุ่มแบบคงที่ต่อวัน (รันซ้ำวันเดียวกันได้ข้อความเดิม) ----
+let seed = [...(process.env.SEED_DAY || today)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+const fill = (t) => t.replaceAll("{n}", name).replaceAll("{p}", partner || "เธอ");
+
+const HEAD = [
+  "📊 รายงานฝึกอังกฤษ · {n}", "📚 สรุปการฝึกวันนี้ของ {n}", "🌙 อัปเดตก่อนนอนจาก {n}",
+  "📝 บันทึกการฝึกประจำวัน · {n}", "✨ วันนี้ {n} ฝึกอะไรไปบ้าง", "📖 ภาษาอังกฤษวันนี้ของ {n}",
+];
+const GREET = ["💛 ถึง {p}", "💛 ส่งถึง {p}", "💌 สำหรับ {p}", "💛 {p} ดูหน่อย", "🌷 ถึง {p}"];
+const MOOD = {
+  great: ["วันนี้ขยันเกินเป้าไปเยอะเลย 🚀", "ทำได้เกินเป้าแบบสบายๆ 💪", "วันนี้ไฟแรงมาก 🔥", "เกินเป้าอีกแล้ว เก่งจริง 👏"],
+  goal: ["ถึงเป้าวันนี้แล้ว 👍", "ครบตามเป้าพอดี 🙌", "วันนี้ทำครบตามแผน 🎯", "เก็บครบตามเป้าเรียบร้อย 😊"],
+  low: ["วันนี้ได้นิดหน่อย แต่ไม่หยุดฝึกก็ถือว่าดี 🌱", "น้อยไปหน่อย พรุ่งนี้ค่อยเก็บเพิ่ม 🙂", "ฝึกบ้างดีกว่าไม่ฝึก ค่อยเป็นค่อยไป 🐢", "วันยุ่งๆ ก็ยังแวะมาฝึก 👌"],
+  voice: ["วันนี้เน้นฝึกพูดอย่างเดียว 🎙️", "วันนี้ไม่ได้ท่องศัพท์ แต่ฝึกพูด 🗣️"],
+};
+const CHEER = [
+  "ช่วยส่งกำลังใจให้หน่อยนะ 💛", "ชมสักคำ พรุ่งนี้จะได้ฝึกต่อ 😊", "ถ้าว่าง ลองถามศัพท์สักคำดูสิ 😉",
+  "ลองให้พูดคำว่า “{w}” ให้ฟังดูนะ 😄", "คำที่น่าลองถามวันนี้: “{w}” 🤔", "",
+];
+const NONE = [
+  "⏸️ วันนี้ยังไม่ได้ฝึกเลย", "😴 วันนี้พักการฝึกไปหนึ่งวัน", "📭 วันนี้ยังไม่มีบันทึกการฝึก", "⏸️ วันนี้ยังว่างอยู่ ยังไม่ได้เปิดแอปฝึก",
+];
+const NONE_CTA = [
+  "💬 ทักไปเตือนเบาๆ ได้เลยนะ", "💬 ส่งสติกเกอร์ไปกระตุ้นหน่อยก็ดี 😆", "💬 พรุ่งนี้ช่วยเตือนอีกแรงนะ", "💬 ลองถามว่า “วันนี้ฝึกยัง?” ดูสิ",
+];
+const STREAK_MS = { 3: "🎉 ครบ 3 วันติดแล้ว!", 7: "🏅 ครบ 1 สัปดาห์ติดต่อกัน!", 14: "🏆 2 สัปดาห์ไม่หยุด!", 30: "👑 ครบ 30 วันติดต่อกัน!", 60: "💎 60 วันติด!", 100: "🌟 100 วันติด สุดยอด!" };
+
+const lines = [fill(pick(HEAD)), dayTh];
+if (partner && !demo && mode !== "test") lines.splice(1, 0, fill(pick(GREET)));
 if (total === 0 && !voice) {
   let prev = 0; for (let o = 1; practiced(bkk(-o)); o++) prev++;
-  lines.push("", `⏸️ วันนี้ยังไม่มีการฝึก${prev > 1 ? ` (streak เดิม ${prev} วัน)` : ""}`, "💬 ส่งกำลังใจหรือทักไปเตือนได้เลยนะ");
+  lines.push("", pick(NONE) + (prev > 1 ? ` (เมื่อวานยังมี streak ${prev} วัน)` : ""), pick(NONE_CTA));
 } else {
   const qz = (s.q || 0) + (x.q || 0), qc = (s.qc || 0) + (x.qc || 0);
-  lines.push("", total
-    ? `${total >= goal ? "✅" : "📈"} วันนี้ ${total} คำ (เป้า ${goal})${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}`
-    : `🎙️ วันนี้ฝึกพูดอย่างเดียว${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}`);
+  const tier = !total ? "voice" : total >= goal * 1.5 ? "great" : total >= goal ? "goal" : "low";
+  lines.push("");
+  if (total) lines.push(`${total >= goal ? "✅" : "📈"} ${total} คำ (เป้า ${goal})${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}`);
+  else if (streak > 1) lines.push(`🔥 ติดต่อกัน ${streak} วัน`);
+  lines.push(pick(MOOD[tier]));
+  if (STREAK_MS[streak]) lines.push(STREAK_MS[streak]);
   const stats = [
     known.length ? `จำได้ใหม่ ${known.length}` : "",
     qz ? `ข้อสอบ ${qc}/${qz} (${Math.round((qc / qz) * 100)}%)` : "",
@@ -133,7 +165,11 @@ if (total === 0 && !voice) {
     const lvTxt = lv.length ? ` · ${lv.length > 1 ? `${lv[0]}–${lv[lv.length - 1]}` : lv[0]}` : "";
     lines.push("", `📘 Oxford 3000 (${count(x)})${lvTxt}${x.dice ? ` · ทอย 🎲 ${x.dice}` : ""}`, ...block(words(x)));
   }
-  if (voice) lines.push("", "🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇");
+  if (voice) lines.push("", pick(["🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇", "🎧 กดฟังเสียงพูดวันนี้ด้านล่างได้เลย 👇", "🗣️ เสียงฝึกพูดวันนี้อยู่ข้อความถัดไป 👇"]));
+  const all = [...words(s), ...words(x)];
+  const w = (known[0] || all[Math.floor(all.length / 2)] || "").toString();
+  const cheer = pick(CHEER);
+  if (cheer && (w || !cheer.includes("{w}"))) lines.push("", fill(cheer).replace("{w}", w));
 }
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
