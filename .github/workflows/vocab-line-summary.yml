@@ -2,8 +2,13 @@ name: Vocab - LINE daily summary (to partner)
 
 on:
   schedule:
-    # 14:15 UTC = 21:15 เวลาไทย (GitHub มักดีเลย์ 5–20 นาที → ถึงราว 21:30)
-    - cron: "15 14 * * *"
+    # GitHub ข้าม/เลื่อนรอบ schedule ได้บ่อย → ตั้งหลายรอบ แล้วสคริปต์ส่งแค่ครั้งแรกของวัน (เช็ค meta/lineSummary)
+    # เวลาไทย 21:17, 21:37, 21:57, 22:23, 23:07
+    - cron: "17 14 * * *"
+    - cron: "37 14 * * *"
+    - cron: "57 14 * * *"
+    - cron: "23 15 * * *"
+    - cron: "7 16 * * *"
   workflow_dispatch:
     inputs:
       mode:

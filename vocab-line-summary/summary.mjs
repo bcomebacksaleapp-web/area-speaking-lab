@@ -67,6 +67,13 @@ const known = [...(s.ke || []), ...(x.ke || [])];
 const list = (arr, n = 30) => arr.slice(0, n).join(", ") + (arr.length > n ? ` … (+${arr.length - n})` : "");
 const dateTh = new Date(Date.now() + 7 * 3600e3).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+// ---- กันส่งซ้ำ: รอบ schedule หลายรอบต่อวัน → ส่งเฉพาะรอบแรก ----
+const sentRef = db && uid ? db.doc(`users/${uid}/meta/lineSummary`) : null;
+if (mode === "auto" && sentRef && process.env.GITHUB_EVENT_NAME === "schedule") {
+  const last = (await sentRef.get()).data()?.lastSent;
+  if (last === today) { console.log(`วันนี้ (${today}) ส่งไปแล้ว — ข้าม`); process.exit(0); }
+}
+
 // ---- คลิปเสียงฝึกพูด AREA ----
 let voice = null;
 if (fdb && uid) {
@@ -187,3 +194,4 @@ const res = await fetch(url, {
 const body = await res.text();
 if (!res.ok) { console.error(`LINE ส่งไม่สำเร็จ ${res.status}: ${body}`); process.exit(1); }
 console.log(`ส่ง LINE แล้ว → ${targets.length} คน`);
+if (mode === "auto" && sentRef) await sentRef.set({ lastSent: today, at: new Date().toISOString(), event: process.env.GITHUB_EVENT_NAME || "" }, { merge: true });
