@@ -4,6 +4,7 @@ import { actions, useData } from '../lib/storage';
 import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, englishVoices, THAI_STYLES, loadClipIndex, playThaiClip, playClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
 import { Card } from '../components/ui';
 import { VoiceArchive } from '../components/VoiceArchive';
+import { LineSendNow } from '../components/LineSendNow';
 import { applyUpdate, checkForUpdate } from '../lib/update';
 import { hasBuiltInConfig, parseFirebaseConfig, pushAllNow, saveConfig, setSyncOffHere, signIn, signOutNow, syncConfigured, syncOffHere, useSyncStatus } from '../lib/sync';
 import { fmtDateTime } from '../lib/stats';
@@ -210,6 +211,8 @@ service cloud.firestore {
           </>
         )}
       </Card>
+
+      <LineSendNow />
 
       <VoiceArchive />
 
