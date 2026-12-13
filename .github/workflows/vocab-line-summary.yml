@@ -1,0 +1,37 @@
+name: Vocab - LINE daily summary (to partner)
+
+on:
+  schedule:
+    # 14:15 UTC = 21:15 เวลาไทย (GitHub มักดีเลย์ 5–20 นาที → ถึงราว 21:30)
+    - cron: "15 14 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = ส่งให้ตัวเองคนเดียวเพื่อดูหน้าตา, auto = ส่งให้แฟนจริง"
+        default: "test"
+        type: choice
+        options: [test, auto]
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: vocab-line-summary
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node summary.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VOCAB_UID: ${{ secrets.VOCAB_UID }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          LINE_PARTNER_USER_ID: ${{ secrets.LINE_PARTNER_USER_ID }}
+          LEARNER_NAME: ${{ vars.LEARNER_NAME }}
+          SEND_TO_ME: ${{ vars.SEND_TO_ME }}
+          MODE: ${{ github.event.inputs.mode || 'auto' }}
