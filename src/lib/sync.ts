@@ -6,6 +6,7 @@ import { getState, actions, subscribeStore } from './storage';
 import { pendingPush } from './merge';
 import { pendingStamps } from './sharedVocab';
 import type { StampMap } from '../types';
+import { pendingClips, markUploaded, splitBlob, setClipListener } from './clips';
 export { parseFirebaseConfig } from './syncConfig';
 
 /**
@@ -14,6 +15,7 @@ export { parseFirebaseConfig } from './syncConfig';
  * Cloud layout: users/{uid}/sessions/{id}  (session, or {deleted:true, updatedAt})
  *               users/{uid}/meta/favorites {list, updatedAt}
  *               users/{uid}/shared/vocab   {known, fav: {term: {v, t}}} — shared with the SITE VOCAB app (merge per term)
+ *               users/{uid}/clips/{id} + clipParts/{id}_{n} — voice clips for the daily LINE summary (see clips.ts)
  */
 const CFG_KEY = 'area-speaking-lab/firebase-config';
 const SYNC_KEY = 'area-speaking-lab/sync';
@@ -148,6 +150,20 @@ async function push(force = false) {
     }
     rec.sv = sv;
     writePushed(rec);
+    // voice clips (best effort; a failure here is reported but never blocks the rest)
+    try {
+      for (const c of await pendingClips()) {
+        const parts = await splitBlob(c.blob);
+        for (const [n, p] of parts.entries()) {
+          await withTimeout(f.setDoc(f.doc(db, 'users', user.uid, 'clipParts', `${c.id}_${n}`), { data: f.Bytes.fromUint8Array(p), clip: c.id, n }));
+        }
+        await withTimeout(f.setDoc(f.doc(db, 'users', user.uid, 'clips', c.id), {
+          sessionId: c.sessionId, stage: c.stage, date: c.date, createdAt: c.createdAt, mime: c.mime, sec: c.sec,
+          parts: parts.length, bytes: c.blob.size, question: c.question,
+        }));
+        await markUploaded(c);
+      }
+    } catch (e) { failed++; firstErr ??= e; }
     if (failed) setStatus({ state: 'error', message: `ส่งไม่สำเร็จ ${failed} รายการ: ${explainError(firstErr)}`, pending: failed });
     else setStatus({ state: 'ok', message: undefined, lastOk: new Date().toISOString(), pending: 0 });
   } finally {
@@ -198,7 +214,8 @@ async function attach(user: import('firebase/auth').User) {
   }, fail);
 
   const unsubStore = subscribeStore(schedule);
-  detach = () => { unsubSessions(); unsubFav(); unsubShared(); unsubStore(); detach = null; };
+  setClipListener(schedule);
+  detach = () => { unsubSessions(); unsubFav(); unsubShared(); unsubStore(); setClipListener(null); detach = null; };
   schedule();
 }
 

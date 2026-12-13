@@ -82,7 +82,7 @@ export function Settings() {
         <label className="field"><span>ความเร็วเสียงอ่าน: {settings.speechRate.toFixed(2)}x</span>
           <input type="range" min="0.6" max="1.2" step="0.05" value={settings.speechRate} onChange={(e) => actions.setSettings({ speechRate: Number(e.target.value) })} />
         </label>
-        <label className="check"><input type="checkbox" checked={settings.recordAudio} onChange={(e) => actions.setSettings({ recordAudio: e.target.checked })} /> บันทึกเสียงเพื่อเล่นซ้ำ (บน iPhone อาจรบกวนการถอดเสียง — ปิดไว้เป็นค่าเริ่มต้น)</label>
+        <label className="check"><input type="checkbox" checked={settings.recordAudio} onChange={(e) => actions.setSettings({ recordAudio: e.target.checked })} /> บันทึกเสียงเพื่อเล่นซ้ำ + ส่งคลิปฝึกพูดในสรุป LINE ท้ายวัน (บน iPhone อาจรบกวนการถอดเสียง — ปิดไว้เป็นค่าเริ่มต้น)</label>
         <label className="check"><input type="checkbox" checked={settings.showSamples} onChange={(e) => actions.setSettings({ showSamples: e.target.checked })} /> แสดงปุ่มประโยคตัวอย่างระหว่างฝึก</label>
         <label className="field"><span>เสียงอังกฤษ</span>
           <select value={settings.enVoice} onChange={(e) => actions.setSettings({ enVoice: e.target.value })}>

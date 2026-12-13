@@ -12,6 +12,7 @@ import { FeedbackView } from '../components/FeedbackView';
 import { Card, LevelBadge, ListenButton } from '../components/ui';
 import { thaiFor } from '../lib/coach';
 import { usedWords } from '../lib/deepLink';
+import { saveSessionClips } from '../lib/clips';
 
 interface Props {
   scenario: Scenario;
@@ -47,6 +48,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext,
   const [answers, setAnswers] = useState(emptyAnswers());
   const [secs, setSecs] = useState<Record<Stage, number>>(emptySecs);
   const [audio, setAudio] = useState<Partial<Record<Stage, string>>>({});
+  const [blobs, setBlobs] = useState<Partial<Record<Stage, Blob>>>({}); // latest take per stage → saved for the LINE summary
   const [showSample, setShowSample] = useState(false);
   const [phase, setPhase] = useState<'plan' | 'speak' | 'evaluating' | 'result'>(mode === 'think' ? 'plan' : 'speak');
   const [plan, setPlan] = useState(emptyPlan);
@@ -95,9 +97,10 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext,
     const target = stage; // capture: late recognition results must go to the stage that was recording
     rec.start({
       onText: (chunk) => setAnswers((a) => ({ ...a, [target]: `${a[target]} ${chunk}`.trim() })),
-      onDone: ({ seconds, audioUrl }) => {
+      onDone: ({ seconds, audioUrl, blob }) => {
         setSecs((s) => ({ ...s, [target]: s[target] + seconds }));
         if (audioUrl) setAudio((a) => ({ ...a, [target]: audioUrl }));
+        if (blob) setBlobs((b) => ({ ...b, [target]: blob }));
       },
     });
   };
@@ -107,6 +110,7 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext,
     setText(stage, '');
     setSecs((s) => ({ ...s, [stage]: 0 }));
     setAudio((a) => ({ ...a, [stage]: undefined }));
+    setBlobs((b) => ({ ...b, [stage]: undefined }));
     rec.setError(null);
   };
 
@@ -155,12 +159,15 @@ export function Practice({ scenario: sc, mode, stage: onlyStage, onExit, onNext,
       feedback: fb,
     };
     actions.saveSession(session);
+    void saveSessionClips(session, blobsRef.current, secsRef.current);
     setFeedback(fb);
     setPhase('result');
   };
   // refs so `finish` always reads the newest values after the delay
   const answersRef = useRef(answers); answersRef.current = answers;
   const totalSecsRef = useRef(totalSecs); totalSecsRef.current = totalSecs;
+  const blobsRef = useRef(blobs); blobsRef.current = blobs;
+  const secsRef = useRef(secs); secsRef.current = secs;
 
   const exit = () => {
     const dirty = (phase === 'speak' && stageList.some((s) => answers[s].trim())) || (phase === 'plan' && PLAN_KEYS.some((k) => plan[k].trim()));

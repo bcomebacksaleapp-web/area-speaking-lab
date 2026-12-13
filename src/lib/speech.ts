@@ -41,6 +41,8 @@ export function micErrorMessage(code: string): string {
 export interface RecDone {
   seconds: number;
   audioUrl?: string;
+  /** the recorded take (kept so it can be saved / sent to LINE) */
+  blob?: Blob;
 }
 export interface StartOpts {
   onText: (finalChunk: string) => void;
@@ -83,12 +85,12 @@ export function useRecorder(cfg: { lang: string; recordAudio: boolean; maxSecond
     const secs = (Date.now() - startedAt.current) / 1000;
     setSeconds(secs);
     const opts = optsRef.current;
-    const finish = (audioUrl?: string) => {
+    const finish = (audioUrl?: string, blob?: Blob) => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       setActive(false);
       setInterim('');
-      opts?.onDone({ seconds: secs, audioUrl });
+      opts?.onDone({ seconds: secs, audioUrl, blob });
     };
     try { recRef.current?.stop?.(); } catch { /* ignore */ }
     const mr = mediaRef.current;
@@ -96,7 +98,7 @@ export function useRecorder(cfg: { lang: string; recordAudio: boolean; maxSecond
     if (mr && mr.state !== 'inactive') {
       mr.onstop = () => {
         const blob = new Blob(chunks.current, { type: mr.mimeType || 'audio/mp4' });
-        finish(blob.size ? URL.createObjectURL(blob) : undefined);
+        finish(blob.size ? URL.createObjectURL(blob) : undefined, blob.size ? blob : undefined);
       };
       try { mr.stop(); } catch { finish(); }
     } else finish();

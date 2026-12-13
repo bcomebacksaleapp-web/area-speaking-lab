@@ -15,7 +15,7 @@ on:
 jobs:
   summary:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: vocab-line-summary
@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: ffmpeg (รวมคลิปเสียงฝึกพูด)
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: npm install --no-audit --no-fund
       - run: node summary.mjs
         env:

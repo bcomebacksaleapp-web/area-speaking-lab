@@ -1,0 +1,129 @@
+// Bundle today's AREA speaking clips into one .m4a, host it on Firebase Hosting, return {url, durationMs}.
+// Hosting keeps only files from the last KEEP_DAYS days (older ones are left out of each new release).
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash, randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
+
+const KEEP_DAYS = 30;
+const MAX_SEC = 180; // cap per day: keep the latest takes
+const API = "https://firebasehosting.googleapis.com/v1beta1";
+
+const run = (cmd, args) => execFileSync(cmd, args, { stdio: ["ignore", "pipe", "pipe"] }).toString();
+const dur = (f) => parseFloat(run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f])) || 0;
+
+/** clips: [{file}] in play order → path of the bundled m4a (or null) */
+export function bundle(files, dir) {
+  // normalise each clip to 16 kHz mono wav, measure, keep newest that fit in MAX_SEC
+  const wavs = [];
+  files.forEach((f, i) => {
+    const w = join(dir, `c${i}.wav`);
+    try { run("ffmpeg", ["-y", "-v", "error", "-i", f, "-ac", "1", "-ar", "16000", "-af", "loudnorm=I=-18:TP=-2", w]); wavs.push({ w, s: dur(w) }); }
+    catch (e) { console.error(`ข้ามคลิปที่แปลงไม่ได้: ${f}`); }
+  });
+  const keep = []; let tot = 0;
+  for (const c of wavs.slice().reverse()) { if (c.s < 0.5) continue; if (tot + c.s > MAX_SEC && keep.length) break; keep.unshift(c); tot += c.s; }
+  if (!keep.length) return null;
+  const beep = join(dir, "beep.wav");
+  run("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=880:duration=0.25", "-af", "afade=t=out:st=0.15:d=0.1,volume=0.4", "-ac", "1", "-ar", "16000", beep]);
+  const gap = join(dir, "gap.wav");
+  run("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "0.4", gap]);
+  const list = join(dir, "list.txt");
+  writeFileSync(list, keep.flatMap((c, i) => [...(i ? [gap, beep, gap] : [beep, gap]), c.w]).map((p) => `file '${p}'`).join("\n"));
+  const out = join(dir, "day.m4a");
+  run("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-t", String(MAX_SEC + 30), "-c:a", "aac", "-b:a", "48k", "-ac", "1", "-ar", "24000", "-movflags", "+faststart", out]);
+  return { file: out, clips: keep.length, sec: dur(out) };
+}
+
+async function token(admin) {
+  const t = await admin.app().options.credential.getAccessToken();
+  return t.access_token;
+}
+async function api(tok, method, url, body, raw) {
+  const r = await fetch(url, {
+    method,
+    headers: { Authorization: `Bearer ${tok}`, ...(raw ? { "Content-Type": "application/octet-stream" } : { "Content-Type": "application/json" }) },
+    body: raw ? body : body ? JSON.stringify(body) : undefined,
+  });
+  const txt = await r.text();
+  if (!r.ok) {
+    const hint = r.status === 403 ? " → เพิ่มสิทธิ์ 'Firebase Hosting Admin' ให้ service account ใน Google Cloud IAM"
+      : r.status === 404 ? " → เปิด Firebase Console › Hosting แล้วกด Get started หนึ่งครั้งเพื่อสร้างเว็บ area-lab"
+      : "";
+    throw new Error(`Hosting ${method} ${url.replace(API, "")} ${r.status}: ${txt.slice(0, 300)}${hint}`);
+  }
+  return txt ? JSON.parse(txt) : {};
+}
+
+/** upload `file` to Firebase Hosting keeping the last KEEP_DAYS days of files listed in the manifest doc */
+export async function host({ admin, db, uid, file, today, site }) {
+  const tok = await token(admin);
+  const gz = gzipSync(readFileSync(file), { level: 9 });
+  const hash = createHash("sha256").update(gz).digest("hex");
+  const path = `/a/${today}-${randomBytes(12).toString("hex")}.m4a`;
+  const ref = db.doc(`users/${uid}/meta/lineAudio`);
+  const man = (await ref.get()).data()?.files ?? {};
+  const cut = new Date(Date.now() + 7 * 3600e3 - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
+  const files = { [path]: hash };
+  for (const [p, v] of Object.entries(man)) if (v.date >= cut) files[p] = v.hash;
+
+  const ver = await api(tok, "POST", `${API}/sites/${site}/versions`, {
+    config: { headers: [{ glob: "/a/**", headers: { "Content-Type": "audio/mp4", "Cache-Control": "public, max-age=2592000", "X-Robots-Tag": "noindex" } }] },
+  });
+  const pop = await api(tok, "POST", `${API}/${ver.name}:populateFiles`, { files });
+  const need = new Set(pop.uploadRequiredHashes ?? []);
+  if (need.has(hash)) await api(tok, "POST", `${pop.uploadUrl}/${hash}`, gz, true);
+  need.delete(hash);
+  if (need.size) console.log(`ไฟล์เก่า ${need.size} ไฟล์หายจาก Hosting แล้ว — ตัดออกจากรายการ`);
+  await api(tok, "PATCH", `${API}/${ver.name}?update_mask=status`, { status: "FINALIZED" });
+  await api(tok, "POST", `${API}/sites/${site}/releases?versionName=${encodeURIComponent(ver.name)}`, { message: `line audio ${today}` });
+
+  const next = {};
+  for (const [p, h] of Object.entries(files)) if (!need.has(h)) next[p] = { hash: h, date: man[p]?.date ?? today };
+  await ref.set({ files: next, updatedAt: new Date().toISOString() });
+  return `https://${site}.web.app${path}`;
+}
+
+/** read today's clips from Firestore → local files in play order */
+export async function fetchClips({ db, uid, today, dir }) {
+  const snap = await db.collection(`users/${uid}/clips`).where("date", "==", today).get();
+  const clips = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const files = [];
+  for (const c of clips) {
+    const parts = [];
+    for (let n = 0; n < (c.parts || 0); n++) {
+      const p = await db.doc(`users/${uid}/clipParts/${c.id}_${n}`).get();
+      const d = p.data()?.data;
+      if (!d) { parts.length = 0; break; }
+      parts.push(Buffer.from(d.toUint8Array ? d.toUint8Array() : d));
+    }
+    if (!parts.length) continue;
+    const ext = /webm/.test(c.mime) ? "webm" : /ogg/.test(c.mime) ? "ogg" : "m4a";
+    const f = join(dir, `${c.id}.${ext}`);
+    writeFileSync(f, Buffer.concat(parts));
+    files.push(f);
+  }
+  return { files, sessions: new Set(clips.map((c) => c.sessionId)).size };
+}
+
+/** delete cloud clips older than KEEP_DAYS */
+export async function pruneCloud({ db, uid }) {
+  const cut = new Date(Date.now() + 7 * 3600e3 - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
+  const old = await db.collection(`users/${uid}/clips`).where("date", "<", cut).get();
+  for (const d of old.docs) {
+    const n = d.data().parts || 0;
+    for (let i = 0; i < n; i++) await db.doc(`users/${uid}/clipParts/${d.id}_${i}`).delete().catch(() => {});
+    await d.ref.delete();
+  }
+  return old.size;
+}
+
+/** demo: a few sample voices from the AREA repo (no Firebase needed for the clips) */
+export function demoFiles() {
+  const base = new URL("../public/tts_en/am_adam/", import.meta.url).pathname;
+  return readdirSync(base).filter((f) => f.endsWith(".mp3")).slice(0, 3).map((f) => join(base, f));
+}
+
+export const tmp = () => mkdtempSync(join(tmpdir(), "line-audio-"));

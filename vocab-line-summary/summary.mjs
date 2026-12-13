@@ -2,6 +2,7 @@
 // อ่านจาก Firestore: users/{uid}/vocabDays (SITE VOCAB), users/{uid}/oxDays (Oxford 3000 Dice)
 // รันโดย GitHub Actions ทุกวัน ~21:30 น. ค่าลับทั้งหมดอยู่ใน GitHub Secrets ไม่อยู่ในโค้ด
 import admin from "firebase-admin";
+import { bundle, host, fetchClips, pruneCloud, demoFiles, tmp } from "./audio.mjs";
 
 const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
 if (mode === "ping") {
@@ -28,7 +29,11 @@ const { VOCAB_UID: uid, LINE_CHANNEL_ACCESS_TOKEN: token } = process.env;
 const to = [process.env.LINE_PARTNER_USER_ID, process.env.SEND_TO_ME === "1" ? process.env.LINE_USER_ID : ""].filter(Boolean);
 const name = process.env.LEARNER_NAME || "แฟน";
 
-const db = demo ? null : (admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) }), admin.firestore());
+// demo ใช้ Firebase เฉพาะตอนมี service account (เพื่อฝากไฟล์เสียงตัวอย่าง) — ไม่อ่านข้อมูลการฝึกจริง
+const hasFb = !!process.env.FIREBASE_SERVICE_ACCOUNT;
+const fdb = hasFb ? (admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) }), admin.firestore()) : null;
+const db = demo ? null : fdb;
+const hostSite = process.env.HOSTING_SITE || (hasFb ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT).project_id : "");
 
 // วันที่แบบเวลาไทย (UTC+7)
 const bkk = (o = 0) => new Date(Date.now() + 7 * 3600e3 + o * 864e5).toISOString().slice(0, 10);
@@ -60,17 +65,35 @@ const known = [...(s.ke || []), ...(x.ke || [])];
 const list = (arr, n = 30) => arr.slice(0, n).join(", ") + (arr.length > n ? ` … (+${arr.length - n})` : "");
 const dateTh = new Date(Date.now() + 7 * 3600e3).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+// ---- คลิปเสียงฝึกพูด AREA ----
+let voice = null;
+if (fdb && uid) {
+  try {
+    const dir = tmp();
+    const got = demo ? { files: demoFiles(), sessions: 2 } : await fetchClips({ db: fdb, uid, today, dir });
+    const b = got.files.length ? bundle(got.files, dir) : null;
+    if (b) {
+      const url = await host({ admin, db: fdb, uid, file: b.file, today, site: hostSite });
+      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec };
+      console.log(`เสียง: ${b.clips} คลิป ${b.sec.toFixed(1)} วิ → ${url.replace(/[0-9a-f]{24}/, "…")}`);
+    }
+    if (!demo) { const n = await pruneCloud({ db: fdb, uid }); if (n) console.log(`ลบคลิปเก่าบน cloud ${n} คลิป`); }
+  } catch (e) { console.error("ส่วนเสียงทำไม่สำเร็จ (ยังส่งข้อความปกติ): " + (e.message || e)); }
+}
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
 const lines = [`📚 สรุปฝึกศัพท์ของ${name} · ${dateTh}`];
-if (total === 0) {
+if (total === 0 && !voice) {
   lines.push("วันนี้ยังไม่ได้ฝึกเลย 😅", "ช่วยทักไปเตือนหน่อยนะ 💛");
 } else {
-  lines.push(`รวม ${total} คำ${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}`);
+  lines.push(total ? `รวม ${total} คำ${streak > 1 ? ` · 🔥 ติดต่อกัน ${streak} วัน` : ""}` : "วันนี้ไม่ได้ฝึกศัพท์ แต่ฝึกพูด 👇");
   if (count(s)) lines.push("", `🏗️ ศัพท์ก่อสร้าง ${count(s)} คำ`, words(s).length ? list(words(s)) : "(ยังไม่มีรายชื่อคำ — อัปเดตแอปเป็นเวอร์ชันล่าสุด)");
   if (count(x)) lines.push("", `📘 Oxford 3000 ${count(x)} คำ${x.dice ? ` · ทอย 🎲 ${x.dice} ครั้ง` : ""}`, words(x).length ? list(words(x)) : "(ยังไม่มีรายชื่อคำ — อัปเดตแอปเป็นเวอร์ชันล่าสุด)");
   if (known.length) lines.push("", `✓ จำได้ใหม่ ${known.length} คำ: ${list(known, 20)}`);
   const qz = (s.q || 0) + (x.q || 0), qc = (s.qc || 0) + (x.qc || 0);
   if (qz) lines.push(`📝 ทำข้อสอบ ${qz} ข้อ ถูก ${qc}`);
 }
+if (voice) lines.push("", `🎙️ ฝึกพูด AREA ${voice.sessions} รอบ · คลิปรวม ${mmss(voice.sec)} นาที`, "กดฟังเสียงในข้อความถัดไป 👇");
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
@@ -79,7 +102,10 @@ const url = targets.length > 1 ? "https://api.line.me/v2/bot/message/multicast" 
 const res = await fetch(url, {
   method: "POST",
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-  body: JSON.stringify({ to: targets.length > 1 ? targets : targets[0], messages: [{ type: "text", text: demo ? "🎬 ตัวอย่าง (ข้อมูลสมมติ)\n" + text : mode === "test" ? "🧪 ทดสอบ (ส่งถึงคุณคนเดียว)\n" + text : text }] }),
+  body: JSON.stringify({ to: targets.length > 1 ? targets : targets[0], messages: [
+    { type: "text", text: demo ? "🎬 ตัวอย่าง (ข้อมูลสมมติ)\n" + text : mode === "test" ? "🧪 ทดสอบ (ส่งถึงคุณคนเดียว)\n" + text : text },
+    ...(voice ? [{ type: "audio", originalContentUrl: voice.url, duration: voice.durationMs }] : []),
+  ] }),
 });
 const body = await res.text();
 if (!res.ok) { console.error(`LINE ส่งไม่สำเร็จ ${res.status}: ${body}`); process.exit(1); }
