@@ -108,16 +108,22 @@ export async function fetchClips({ db, uid, today, dir }) {
   return { files, sessions: new Set(clips.map((c) => c.sessionId)).size };
 }
 
-/** delete cloud clips older than KEEP_DAYS */
+/** delete cloud clips: saved to the PC (archived) and older than KEEP_DAYS, or never saved and older than KEEP_UNSAVED days */
+const KEEP_UNSAVED = 180;
 export async function pruneCloud({ db, uid }) {
-  const cut = new Date(Date.now() + 7 * 3600e3 - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
+  const day = (n) => new Date(Date.now() + 7 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+  const cut = day(KEEP_DAYS), hard = day(KEEP_UNSAVED);
   const old = await db.collection(`users/${uid}/clips`).where("date", "<", cut).get();
+  let n = 0, waiting = 0;
   for (const d of old.docs) {
-    const n = d.data().parts || 0;
-    for (let i = 0; i < n; i++) await db.doc(`users/${uid}/clipParts/${d.id}_${i}`).delete().catch(() => {});
+    const c = d.data();
+    if (!c.archived && c.date >= hard) { waiting++; continue; }
+    for (let i = 0; i < (c.parts || 0); i++) await db.doc(`users/${uid}/clipParts/${d.id}_${i}`).delete().catch(() => {});
     await d.ref.delete();
+    n++;
   }
-  return old.size;
+  if (waiting) console.log(`คลิปเกิน ${KEEP_DAYS} วัน ${waiting} คลิปยังไม่ได้บันทึกลงคอม — เก็บไว้ก่อน (เปิด AREA บนคอม › ตั้งค่า › เก็บเสียงฝึกพูดไว้ในคอม)`);
+  return n;
 }
 
 /** demo: a few sample voices from the AREA repo (no Firebase needed for the clips) */

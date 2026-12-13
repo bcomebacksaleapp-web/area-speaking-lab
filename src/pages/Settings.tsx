@@ -3,6 +3,7 @@ import { SCENARIOS } from '../data/scenarios';
 import { actions, useData } from '../lib/storage';
 import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, englishVoices, THAI_STYLES, loadClipIndex, playThaiClip, playClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
 import { Card } from '../components/ui';
+import { VoiceArchive } from '../components/VoiceArchive';
 import { applyUpdate, checkForUpdate } from '../lib/update';
 import { hasBuiltInConfig, parseFirebaseConfig, pushAllNow, saveConfig, setSyncOffHere, signIn, signOutNow, syncConfigured, syncOffHere, useSyncStatus } from '../lib/sync';
 import { fmtDateTime } from '../lib/stats';
@@ -147,7 +148,7 @@ export function Settings() {
       </Card>
       <Card>
         <h3 className="h3">ซิงก์ข้อมูลหลายเครื่อง (ไม่บังคับ)</h3>
-        <p className="muted xs">ใช้บัญชี Google เดียวกันเพื่อให้ประวัติการฝึกและคำโปรดตรงกันระหว่างคอมและ iPhone (ใช้ Firebase Firestore แผนฟรี) การตั้งค่าเสียงและ AI ไม่ซิงก์ — แต่ละเครื่องตั้งเอง ไม่ซิงก์ไฟล์เสียง</p>
+        <p className="muted xs">ใช้บัญชี Google เดียวกันเพื่อให้ประวัติการฝึกและคำโปรดตรงกันระหว่างคอมและ iPhone (ใช้ Firebase Firestore แผนฟรี) การตั้งค่าเสียงและ AI ไม่ซิงก์ — แต่ละเครื่องตั้งเอง · คลิปเสียงฝึกพูดซิงก์เมื่อเปิด "บันทึกเสียง" (ใช้ส่งสรุป LINE และเก็บลงคอม)</p>
         {!syncConfigured() && syncOffHere() && hasBuiltInConfig() ? (
           <>
             <p className="xs" role="status">⏸ ปิดการซิงก์บนเครื่องนี้อยู่ — ข้อมูลในเครื่องและบน cloud ยังอยู่ครบ</p>
@@ -209,6 +210,8 @@ service cloud.firestore {
           </>
         )}
       </Card>
+
+      <VoiceArchive />
 
       <Card>
         <h3 className="h3">เวอร์ชันแอป</h3>

@@ -245,3 +245,33 @@ export async function signIn() {
 }
 export async function signOutNow() { const { auth, a } = await loadSdk(); await a.signOut(auth); }
 export const pushAllNow = () => push(true).catch((e) => setStatus({ state: 'error', message: explainError(e) }));
+
+/* ---- voice-clip archive (PC folder) ---- */
+export interface CloudClip { id: string; date: string; createdAt: string; mime: string; stage: string; parts: number; question?: string }
+/** clips on the cloud that have not been saved to a PC folder yet (oldest first) */
+export async function cloudClipsToArchive(): Promise<CloudClip[]> {
+  const { auth, db, f } = await loadSdk();
+  const user = auth.currentUser;
+  if (!user) throw new Error('ยังไม่ได้ล็อกอินซิงก์');
+  const snap = await withTimeout(f.getDocs(f.collection(db, 'users', user.uid, 'clips')));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<CloudClip, 'id'> & { archived?: boolean }) }))
+    .filter((c) => !(c as { archived?: boolean }).archived)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+export async function cloudClipBlob(c: CloudClip): Promise<Blob> {
+  const { auth, db, f } = await loadSdk();
+  const uid = auth.currentUser!.uid;
+  const parts: BlobPart[] = [];
+  for (let n = 0; n < c.parts; n++) {
+    const d = await withTimeout(f.getDoc(f.doc(db, 'users', uid, 'clipParts', `${c.id}_${n}`)));
+    const b = d.data()?.data as import('firebase/firestore').Bytes | undefined;
+    if (!b) throw new Error(`คลิป ${c.id} ไม่ครบ`);
+    parts.push(b.toUint8Array() as BlobPart);
+  }
+  return new Blob(parts, { type: c.mime || 'audio/mp4' });
+}
+export async function markClipArchived(id: string) {
+  const { auth, db, f } = await loadSdk();
+  await withTimeout(f.setDoc(f.doc(db, 'users', auth.currentUser!.uid, 'clips', id), { archived: true, archivedAt: new Date().toISOString() }, { merge: true }));
+}
