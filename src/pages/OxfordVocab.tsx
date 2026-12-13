@@ -3,6 +3,7 @@ import { actions, useData } from '../lib/storage';
 import { ListenButton } from '../components/ui';
 import { oxfordUrl } from '../lib/oxford.ts';
 import { OxDice } from '../components/OxDice';
+import { OxPlan } from '../components/OxPlan';
 
 /**
  * Oxford 3000 word bank (same data as the Oxford 3000 Dice app in /oxford3000/).
@@ -102,12 +103,19 @@ export function OxfordVocab() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rowsEl = useMemo(() => list.slice(0, limit).map((r) => card(r)), [list, limit, favSet, knownSet]);
 
+  const lvStats = useMemo(() => {
+    const total = { A1: 0, A2: 0, B1: 0, B2: 0 }, done = { A1: 0, A2: 0, B1: 0, B2: 0 };
+    for (const r of rows ?? []) { const l = r[4] as keyof typeof total; if (!(l in total)) continue; total[l]++; if (knownSet.has(r[0].toLowerCase())) done[l]++; }
+    return { total, done };
+  }, [rows, knownSet]);
+
   if (err) return <p className="muted center-t">{err}</p>;
   if (!rows) return <p className="muted center-t">กำลังโหลดคลังคำ Oxford 3000…</p>;
 
   return (
     <>
       <p className="muted">{rows.length.toLocaleString()} คำ · ระดับ A1–B2 · แยกจากศัพท์ก่อสร้าง · ✓ จำได้ / ⭐ ซิงก์กับแอป Oxford 3000 Dice</p>
+      <OxPlan total={lvStats.total} done={lvStats.done} />
       <div className="ox-dicebox card">
         <OxDice pick={roll} onLand={land} />
         <div className="ox-dicetxt"><b>ทอยลูกเต๋า สุ่ม 1 คำ</b><span className="muted">สุ่มจากตัวกรองที่เลือก ({list.length.toLocaleString()} คำ) · คำที่ยังไม่จำมาก่อน</span></div>

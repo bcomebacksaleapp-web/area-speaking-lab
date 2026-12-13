@@ -231,3 +231,15 @@ details summary { cursor: pointer; }
 .vitem.ox-hit{outline:2px solid #c9a13b;animation:oxIn .35s ease-out}
 @keyframes oxIn{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.ox-cube{transition:none}.ox-die.roll .ox-cube,.ox-die.roll .ox-shadow,.vitem.ox-hit{animation:none}}
+
+/* Oxford 3000 memorisation plan */
+.ox-plan{padding:12px 14px;margin:8px 0 12px}
+.ox-plan-h{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline;width:100%;min-height:32px}.ox-plan-h .ox-sub{grid-column:1/-1}
+.ox-plan-h .muted{font-size:13px}
+.ox-plan-p{font-size:14px;margin:8px 0}
+.ox-pace button small{opacity:.65;margin-left:4px}
+.ox-rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.ox-rate div{background:rgba(201,161,59,.13);border-radius:10px;padding:8px 4px;text-align:center}.ox-rate b{display:block;font-size:20px}.ox-rate b.ox-sm{font-size:15px;line-height:24px;white-space:nowrap}.ox-rate span{font-size:12px;opacity:.75}
+.ox-stages{margin:6px 0;padding-left:20px}.ox-stages li{margin:8px 0}.ox-stages .muted{font-size:13px}
+.ox-bar{height:6px;border-radius:9px;background:rgba(127,127,127,.18);overflow:hidden;margin:4px 0}.ox-bar i{display:block;height:100%;background:#c9a13b}
+.ox-h4{margin:12px 0 4px}.ox-tips{margin:0;padding-left:20px;font-size:14px}.ox-tips li{margin:5px 0}
