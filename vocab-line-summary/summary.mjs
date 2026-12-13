@@ -21,7 +21,9 @@ if (mode === "ping") {
 }
 const demo = mode === "demo"; // ข้อความตัวอย่าง ไม่อ่าน Firebase ส่งให้ตัวเอง
 const need = demo ? ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID"]
-  : ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
+  : ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" || !process.env.LINE_PARTNER_USER_ID ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
+// ยังไม่มี userId แฟน → ส่งสรุปตามเวลาจริงให้ตัวเองไปก่อน
+const noPartner = mode === "auto" && !process.env.LINE_PARTNER_USER_ID;
 const miss = need.filter((k) => !process.env[k]);
 if (miss.length) { console.error("ขาด Secrets: " + miss.join(", ")); process.exit(1); }
 
@@ -97,7 +99,7 @@ if (voice) lines.push("", `🎙️ ฝึกพูด AREA ${voice.sessions} ร
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
-const targets = mode === "test" || demo ? [process.env.LINE_USER_ID] : to;
+const targets = mode === "test" || demo || noPartner ? [process.env.LINE_USER_ID] : to;
 const url = targets.length > 1 ? "https://api.line.me/v2/bot/message/multicast" : "https://api.line.me/v2/bot/message/push";
 const res = await fetch(url, {
   method: "POST",
