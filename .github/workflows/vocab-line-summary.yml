@@ -35,7 +35,7 @@ jobs:
           LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
           LINE_PARTNER_USER_ID: ${{ secrets.LINE_PARTNER_USER_ID }}
           LEARNER_NAME: ${{ vars.LEARNER_NAME || 'PP' }}
-          PARTNER_NAME: ${{ vars.PARTNER_NAME || 'น้ำฝน' }}
+          PARTNER_NAME: ${{ vars.PARTNER_NAME || 'Namfon ☔' }}
           DAILY_GOAL: ${{ vars.DAILY_GOAL || '10' }}
           SEND_TO_ME: ${{ vars.SEND_TO_ME }}
           MODE: ${{ github.event.inputs.mode || 'auto' }}
