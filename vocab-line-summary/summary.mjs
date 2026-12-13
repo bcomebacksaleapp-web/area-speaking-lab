@@ -4,6 +4,20 @@
 import admin from "firebase-admin";
 
 const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
+if (mode === "ping") {
+  // ทดสอบ LINE อย่างเดียว ไม่อ่าน Firebase
+  const miss0 = ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID"].filter((k) => !process.env[k]);
+  if (miss0.length) { console.error("ขาด Secrets: " + miss0.join(", ")); process.exit(1); }
+  const r = await fetch("https://api.line.me/v2/bot/message/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` },
+    body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: "✅ ทดสอบ LINE สำเร็จ\nบอทสรุปคำศัพท์พร้อมใช้งานแล้ว" }] }),
+  });
+  const b = await r.text();
+  if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${b}`); process.exit(1); }
+  console.log("ping ส่งสำเร็จ");
+  process.exit(0);
+}
 const need = ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
 const miss = need.filter((k) => !process.env[k]);
 if (miss.length) { console.error("ขาด Secrets: " + miss.join(", ")); process.exit(1); }
