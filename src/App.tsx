@@ -35,6 +35,16 @@ export default function App() {
   // opened from SITE VOCAB ("ฝึกพูดด้วยศัพท์วันนี้"): start that scenario with today's words
   useEffect(() => {
     const open = () => {
+      // LINE rich menu: #tab=progress | #tab=vocab&book=ox
+      const tp = new URLSearchParams(location.hash.replace(/^#/, ''));
+      const t = tp.get('tab') as Tab | null;
+      if (t && ['home', 'library', 'vocab', 'progress', 'settings'].includes(t)) {
+        const b = tp.get('book');
+        if (b === 'ox' || b === 'site') { try { localStorage.setItem('area-vocab-book', b); } catch { /* storage off */ } }
+        history.replaceState(null, '', location.pathname + location.search);
+        setTab(t);
+        return;
+      }
       const dl = parseDeepLink(location.hash);
       if (!dl) return;
       history.replaceState(null, '', location.pathname + location.search);

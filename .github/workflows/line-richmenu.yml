@@ -1,0 +1,17 @@
+name: LINE - rich menu (Area Lab)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [vocab-line-summary/richmenu.jpg, vocab-line-summary/richmenu.mjs]
+jobs:
+  menu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node vocab-line-summary/richmenu.mjs
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
