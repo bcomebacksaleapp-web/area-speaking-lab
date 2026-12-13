@@ -5,4 +5,11 @@
  */
 import type { FirebaseOptions } from 'firebase/app';
 
-export const firebaseConfig: FirebaseOptions | null = null;
+export const firebaseConfig: FirebaseOptions | null = {
+  apiKey: 'AIzaSyD6XWBGz-Ad9YLR9TZzimo-L1K63s02XN8',
+  authDomain: 'area-lab.firebaseapp.com',
+  projectId: 'area-lab',
+  storageBucket: 'area-lab.firebasestorage.app',
+  messagingSenderId: '799760215383',
+  appId: '1:799760215383:web:ec5bd47efd7272b3aaa212',
+};
