@@ -17,14 +17,22 @@ export { parseFirebaseConfig } from './syncConfig';
  */
 const CFG_KEY = 'area-speaking-lab/firebase-config';
 const SYNC_KEY = 'area-speaking-lab/sync';
+const OFF_KEY = 'area-speaking-lab/sync-off'; // per-device opt-out; needed because a built-in config can't be "deleted"
+
 
 export function storedConfig(): FirebaseOptions | null {
   try { return JSON.parse(localStorage.getItem(CFG_KEY) ?? 'null'); } catch { return null; }
 }
 export const saveConfig = (cfg: FirebaseOptions | null) => {
-  if (cfg) localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); else localStorage.removeItem(CFG_KEY);
+  if (cfg) { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); localStorage.removeItem(OFF_KEY); } else localStorage.removeItem(CFG_KEY);
 };
-const activeConfig = (): FirebaseOptions | null => firebaseConfig ?? storedConfig();
+export const hasBuiltInConfig = () => !!firebaseConfig;
+export const syncOffHere = () => { try { return localStorage.getItem(OFF_KEY) === '1'; } catch { return false; } };
+/** Turn sync off/on for this device only (data stays on the device and in the cloud). */
+export const setSyncOffHere = (off: boolean) => {
+  try { if (off) { localStorage.setItem(OFF_KEY, '1'); localStorage.removeItem(CFG_KEY); } else localStorage.removeItem(OFF_KEY); } catch { /* storage off */ }
+};
+const activeConfig = (): FirebaseOptions | null => (syncOffHere() ? null : firebaseConfig ?? storedConfig());
 export const syncConfigured = () => !!activeConfig();
 
 export interface SyncStatus {

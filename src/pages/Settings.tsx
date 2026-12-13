@@ -4,7 +4,7 @@ import { actions, useData } from '../lib/storage';
 import { caps, micErrorMessage, pickThaiVoice, speak, thaiVoices, englishVoices, THAI_STYLES, loadClipIndex, playThaiClip, playClip, CLIP_PREFIX, type ClipVoice } from '../lib/speech';
 import { Card } from '../components/ui';
 import { applyUpdate, checkForUpdate } from '../lib/update';
-import { parseFirebaseConfig, pushAllNow, saveConfig, signIn, signOutNow, syncConfigured, useSyncStatus } from '../lib/sync';
+import { hasBuiltInConfig, parseFirebaseConfig, pushAllNow, saveConfig, setSyncOffHere, signIn, signOutNow, syncConfigured, syncOffHere, useSyncStatus } from '../lib/sync';
 import { fmtDateTime } from '../lib/stats';
 
 export function Settings() {
@@ -148,7 +148,12 @@ export function Settings() {
       <Card>
         <h3 className="h3">ซิงก์ข้อมูลหลายเครื่อง (ไม่บังคับ)</h3>
         <p className="muted xs">ใช้บัญชี Google เดียวกันเพื่อให้ประวัติการฝึกและคำโปรดตรงกันระหว่างคอมและ iPhone (ใช้ Firebase Firestore แผนฟรี) การตั้งค่าเสียงและ AI ไม่ซิงก์ — แต่ละเครื่องตั้งเอง ไม่ซิงก์ไฟล์เสียง</p>
-        {!syncConfigured() ? (
+        {!syncConfigured() && syncOffHere() && hasBuiltInConfig() ? (
+          <>
+            <p className="xs" role="status">⏸ ปิดการซิงก์บนเครื่องนี้อยู่ — ข้อมูลในเครื่องและบน cloud ยังอยู่ครบ</p>
+            <button className="btn primary" onClick={() => { setSyncOffHere(false); window.location.reload(); }}>เปิดการซิงก์อีกครั้ง</button>
+          </>
+        ) : !syncConfigured() ? (
           <>
             <details>
               <summary className="linkbtn">วิธีตั้งค่า Firebase (ทำครั้งเดียว)</summary>
@@ -200,7 +205,7 @@ service cloud.firestore {
                 <button className="btn primary" onClick={() => signIn()}>เข้าสู่ระบบด้วย Google</button>
               )}
             </div>
-            <button className="linkbtn" onClick={() => { if (window.confirm('ปิดการซิงก์บนเครื่องนี้? ข้อมูลในเครื่องและบน cloud ยังอยู่')) { saveConfig(null); window.location.reload(); } }}>ปิดการซิงก์บนเครื่องนี้</button>
+            <button className="linkbtn" onClick={async () => { if (window.confirm('ปิดการซิงก์บนเครื่องนี้? ข้อมูลในเครื่องและบน cloud ยังอยู่')) { try { if (sync.email) await signOutNow(); } catch { /* ignore */ } setSyncOffHere(true); window.location.reload(); } }}>ปิดการซิงก์บนเครื่องนี้</button>
           </>
         )}
       </Card>
