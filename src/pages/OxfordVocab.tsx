@@ -99,6 +99,9 @@ export function OxfordVocab() {
     try { const u = new SpeechSynthesisUtterance(r[0]); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rowsEl = useMemo(() => list.slice(0, limit).map((r) => card(r)), [list, limit, favSet, knownSet]);
+
   if (err) return <p className="muted center-t">{err}</p>;
   if (!rows) return <p className="muted center-t">กำลังโหลดคลังคำ Oxford 3000…</p>;
 
@@ -117,7 +120,7 @@ export function OxfordVocab() {
         ))}
       </div>
       <ul className="vlist">
-        {list.slice(0, limit).map((r) => card(r))}
+        {rowsEl}
       </ul>
       {list.length > limit && <div className="center-t"><button className="btn ghost" onClick={() => setLimit(limit + PAGE)}>แสดงเพิ่ม ({list.length - limit} คำ)</button></div>}
       {list.length === 0 && <p className="muted center-t">{f === 'fav' ? 'ยังไม่มีคำโปรดใน Oxford 3000' : 'ไม่พบคำศัพท์'}</p>}

@@ -1,5 +1,5 @@
 import { oxfordUrl } from '../lib/oxford.ts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { VOCAB } from '../data/vocab';
 import { CATEGORIES, catName } from '../data/meta';
 import { actions, useData } from '../lib/storage';
@@ -22,6 +22,8 @@ export function Vocab() {
       .filter((v) => !t || v.en.toLowerCase().includes(t) || v.th.includes(t) || v.example.toLowerCase().includes(t) || (v.reading ?? '').includes(t))
       .sort((a, b) => a.en.localeCompare(b.en));
   }, [q, cat, favorites, known]);
+  const [limit, setLimit] = useState(60);
+  useEffect(() => setLimit(60), [q, cat]);
 
   const card = (v: VocabItem, hl = false) => {
           const fav = favorites.includes(v.en);
@@ -68,6 +70,9 @@ export function Vocab() {
     try { const u = new SpeechSynthesisUtterance(v.en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rowsEl = useMemo(() => list.slice(0, limit).map((v) => card(v)), [list, limit, favorites, known]);
+
   return (
     <div className="page">
       <h2 className="h2">คลังคำศัพท์</h2>
@@ -91,8 +96,9 @@ export function Vocab() {
         {CATEGORIES.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.icon} {c.th}</button>)}
       </div>
       <ul className="vlist">
-        {list.map((v) => card(v))}
+        {rowsEl}
       </ul>
+      {list.length > limit && <div className="center-t"><button className="btn ghost" onClick={() => setLimit(limit + 60)}>แสดงเพิ่ม ({list.length - limit} คำ)</button></div>}
       {list.length === 0 && <p className="muted center-t">{cat === 'fav' ? 'ยังไม่มีคำโปรด — กดดาวที่คำศัพท์เพื่อบันทึก' : 'ไม่พบคำศัพท์'}</p>}
       </>}
     </div>

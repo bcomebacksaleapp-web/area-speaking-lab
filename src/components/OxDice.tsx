@@ -4,17 +4,18 @@ import { useRef, useState } from 'react';
 const FACE: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const ROT: Record<number, [number, number]> = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 
+let ctx: AudioContext | null = null;
 function tick() {
   try {
     const A = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const a = new A();
+    const a = ctx ?? (ctx = new A());
+    if (a.state === 'suspended') void a.resume();
     for (let k = 0; k < 4; k++) {
       const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + k * 0.16;
       o.type = 'triangle'; o.frequency.value = 380 + Math.random() * 260;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
       o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.1);
     }
-    setTimeout(() => a.close(), 1200);
   } catch { /* no audio */ }
   try { navigator.vibrate?.([30, 60, 30]); } catch { /* no vibration */ }
 }

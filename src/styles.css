@@ -214,11 +214,11 @@ details summary { cursor: pointer; }
 .booktabs small{opacity:.65;font-weight:500;margin-left:4px}
 
 /* Oxford 3000 tab: rounded 3D die (same look as Oxford 3000 Dice) */
-.ox-dicebox{display:flex;align-items:center;gap:14px;padding:8px 14px;margin:8px 0 12px}
+.ox-dicebox{contain:layout paint;transform:translateZ(0);display:flex;align-items:center;gap:14px;padding:8px 14px;margin:8px 0 12px}
 .ox-dicetxt{display:flex;flex-direction:column;gap:2px}.ox-dicetxt .muted{font-size:13px}
 .ox-die{flex:none;width:140px;height:160px;border:0;background:none;cursor:pointer;perspective:700px;position:relative;padding:0;-webkit-tap-highlight-color:transparent}
 .ox-die:active .ox-cube{scale:.96}
-.ox-cube{position:absolute;left:25px;top:24px;width:90px;height:90px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.15,.85,.25,1.05)}
+.ox-cube{will-change:transform;backface-visibility:hidden;position:absolute;left:25px;top:24px;width:90px;height:90px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.15,.85,.25,1.05)}
 .ox-core{position:absolute;inset:2px;background:#e2d4b0;border-radius:8px}
 .ox-core.c1{transform:translateZ(42px)}.ox-core.c2{transform:rotateY(90deg) translateZ(42px)}.ox-core.c3{transform:rotateX(90deg) translateZ(42px)}.ox-core.c4{transform:rotateX(-90deg) translateZ(42px)}.ox-core.c5{transform:rotateY(-90deg) translateZ(42px)}.ox-core.c6{transform:rotateY(180deg) translateZ(42px)}
 .ox-f{position:absolute;inset:0;border-radius:16px;background:radial-gradient(circle at 50% 50%,#fbf6ea 0,#f4ecd8 55%,#e4d7b5 92%);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13px;gap:4px;backface-visibility:hidden}
