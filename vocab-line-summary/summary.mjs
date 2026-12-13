@@ -141,7 +141,7 @@ const NONE_CTA = [
 const STREAK_MS = { 3: "🎉 ครบ 3 วันติดแล้ว!", 7: "🏅 ครบ 1 สัปดาห์ติดต่อกัน!", 14: "🏆 2 สัปดาห์ไม่หยุด!", 30: "👑 ครบ 30 วันติดต่อกัน!", 60: "💎 60 วันติด!", 100: "🌟 100 วันติด สุดยอด!" };
 
 const lines = [fill(pick(HEAD)), dayTh];
-if (partner && !demo && mode !== "test") lines.splice(1, 0, fill(pick(GREET)));
+if (partner && mode !== "test") lines.splice(1, 0, fill(pick(GREET)));
 if (total === 0 && !voice) {
   let prev = 0; for (let o = 1; practiced(bkk(-o)); o++) prev++;
   lines.push("", pick(NONE) + (prev > 1 ? ` (เมื่อวานยังมี streak ${prev} วัน)` : ""), pick(NONE_CTA));
