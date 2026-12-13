@@ -1103,7 +1103,7 @@ window.SVsync=k=>{
 window.SVrec=async(i,blob)=>{try{const u=await toURL(blob);RS[i]=sigOf(u);put("sv-recsig",RS);dirtyRec.add(+i);if(user)kick()}catch(e){}};
 const ref=()=>db.collection("users").doc(user.uid);
 const act=t=>!!(t&&((t.w&&t.w.length)||t.pl));
-function dayRec(d){const t=SV.LOG[d]||{};return clean({w:t.w||[],k:t.k||[],q:t.q||0,qc:t.qc||0,r:t.r||0,pl:t.pl||0,we:(t.w||[]).map(i=>W[i]&&W[i].e).filter(Boolean),ke:(t.k||[]).map(i=>W[i]&&W[i].e).filter(Boolean),practiced:act(t),updatedAt:Date.now()})}
+function dayRec(d){const t=SV.LOG[d]||{};return clean({w:t.w||[],k:t.k||[],q:t.q||0,qc:t.qc||0,r:t.r||0,pl:t.pl||0,we:(t.w||[]).map(i=>SV.W[i]&&SV.W[i].e).filter(Boolean),ke:(t.k||[]).map(i=>SV.W[i]&&SV.W[i].e).filter(Boolean),practiced:act(t),updatedAt:Date.now()})}
 function stateRec(){return clean({known:[...SV.known],plays:SV.PLAYS,day:ld("sv-day",null),lvl:ld("sv-lvl",1),per:ld("sv-per",5),voice:ld("sv-voice","dev"),recSigs:UP,updatedAt:Date.now()})}
 const U=(a,b)=>[...new Set([...(a||[]),...(b||[])])];
 function mergeDay(id,r){const l=SV.LOG[id]||{};SV.LOG[id]={w:U(l.w,r.w),k:U(l.k,r.k),q:Math.max(l.q||0,r.q||0),qc:Math.max(l.qc||0,r.qc||0),r:Math.max(l.r||0,r.r||0),pl:Math.max(l.pl||0,r.pl||0)}}
