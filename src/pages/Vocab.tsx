@@ -6,6 +6,8 @@ import { actions, useData } from '../lib/storage';
 import type { CategoryId } from '../types';
 import { ListenButton } from '../components/ui';
 import { OxfordVocab } from './OxfordVocab';
+import { OxDice } from '../components/OxDice';
+import type { VocabItem } from '../types';
 
 
 export function Vocab() {
@@ -21,29 +23,11 @@ export function Vocab() {
       .sort((a, b) => a.en.localeCompare(b.en));
   }, [q, cat, favorites, known]);
 
-  return (
-    <div className="page">
-      <h2 className="h2">คลังคำศัพท์</h2>
-      <div className="booktabs" role="tablist" aria-label="ชุดคำศัพท์">
-        <button role="tab" aria-selected={book === 'site'} className={book === 'site' ? 'on' : ''} onClick={() => pickBook('site')}>🏗️ ศัพท์ก่อสร้าง <small>{VOCAB.length}</small></button>
-        <button role="tab" aria-selected={book === 'ox'} className={book === 'ox' ? 'on' : ''} onClick={() => pickBook('ox')}>📘 Oxford 3000 <small>2,977</small></button>
-      </div>
-      {book === 'ox' ? <OxfordVocab /> : <>
-      <p className="muted">{VOCAB.length} คำ · ค้นหาได้ทั้งอังกฤษ ไทย และคำอ่าน · ⭐ {favorites.length} คำโปรด · ✓ {known.length} จำได้แล้ว · ซิงก์กับแอป SITE VOCAB</p>
-      <input className="search" type="search" placeholder="ค้นหา เช่น concrete หรือ คอนกรีต" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="pills" role="tablist">
-        <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>ทั้งหมด</button>
-        <button className={cat === 'fav' ? 'on' : ''} onClick={() => setCat('fav')}>⭐ โปรด</button>
-        <button className={cat === 'known' ? 'on' : ''} onClick={() => setCat('known')}>✓ จำได้แล้ว</button>
-        <button className={cat === 'site' ? 'on' : ''} onClick={() => setCat('site')}>🦺 SITE VOCAB</button>
-        {CATEGORIES.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.icon} {c.th}</button>)}
-      </div>
-      <ul className="vlist">
-        {list.map((v) => {
+  const card = (v: VocabItem, hl = false) => {
           const fav = favorites.includes(v.en);
           const isKnown = known.includes(v.en);
           return (
-            <li key={v.en} className="card vitem">
+            <li key={v.en} className={`card vitem${hl ? ' ox-hit' : ''}`}>
               <div className="v-top">
                 <div>
                   <b className="v-en">{v.en}</b> <span className="pron">{v.pron}</span>
@@ -67,7 +51,47 @@ export function Vocab() {
               </div>
             </li>
           );
-        })}
+  };
+  const [hit, setHit] = useState<VocabItem | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const pick = () => {
+    const base = list.length ? list : VOCAB;
+    const fresh = base.filter((v) => !known.includes(v.en));
+    let pool = (fresh.length ? fresh : base).filter((v) => !recent.includes(v.en));
+    if (!pool.length) pool = base;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  };
+  const land = (v: VocabItem | null) => {
+    if (!v) return;
+    setHit(v);
+    setRecent((x) => [...x.filter((w) => w !== v.en), v.en].slice(-20));
+    try { const u = new SpeechSynthesisUtterance(v.en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
+  };
+
+  return (
+    <div className="page">
+      <h2 className="h2">คลังคำศัพท์</h2>
+      <div className="booktabs" role="tablist" aria-label="ชุดคำศัพท์">
+        <button role="tab" aria-selected={book === 'site'} className={book === 'site' ? 'on' : ''} onClick={() => pickBook('site')}>🏗️ ศัพท์ก่อสร้าง <small>{VOCAB.length}</small></button>
+        <button role="tab" aria-selected={book === 'ox'} className={book === 'ox' ? 'on' : ''} onClick={() => pickBook('ox')}>📘 Oxford 3000 <small>2,977</small></button>
+      </div>
+      {book === 'ox' ? <OxfordVocab /> : <>
+      <p className="muted">{VOCAB.length} คำ · ค้นหาได้ทั้งอังกฤษ ไทย และคำอ่าน · ⭐ {favorites.length} คำโปรด · ✓ {known.length} จำได้แล้ว · ซิงก์กับแอป SITE VOCAB</p>
+      <div className="ox-dicebox card">
+        <OxDice pick={pick} onLand={land} />
+        <div className="ox-dicetxt"><b>ทอยลูกเต๋า สุ่มศัพท์ก่อสร้าง 1 คำ</b><span className="muted">สุ่มจากหมวดที่เลือก ({list.length} คำ) · คำที่ยังไม่จำมาก่อน</span></div>
+      </div>
+      {hit && <ul className="vlist">{card(hit, true)}</ul>}
+      <input className="search" type="search" placeholder="ค้นหา เช่น concrete หรือ คอนกรีต" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="pills" role="tablist">
+        <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>ทั้งหมด</button>
+        <button className={cat === 'fav' ? 'on' : ''} onClick={() => setCat('fav')}>⭐ โปรด</button>
+        <button className={cat === 'known' ? 'on' : ''} onClick={() => setCat('known')}>✓ จำได้แล้ว</button>
+        <button className={cat === 'site' ? 'on' : ''} onClick={() => setCat('site')}>🦺 SITE VOCAB</button>
+        {CATEGORIES.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.icon} {c.th}</button>)}
+      </div>
+      <ul className="vlist">
+        {list.map((v) => card(v))}
       </ul>
       {list.length === 0 && <p className="muted center-t">{cat === 'fav' ? 'ยังไม่มีคำโปรด — กดดาวที่คำศัพท์เพื่อบันทึก' : 'ไม่พบคำศัพท์'}</p>}
       </>}
