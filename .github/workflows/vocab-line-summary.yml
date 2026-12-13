@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "ping = ทดสอบ LINE อย่างเดียว, test = ส่งสรุปให้ตัวเอง, auto = ส่งให้แฟนจริง"
+        description: "demo = ข้อความตัวอย่าง, ping = ทดสอบ LINE อย่างเดียว, test = ส่งสรุปให้ตัวเอง, auto = ส่งให้แฟนจริง"
         default: "test"
         type: choice
-        options: [ping, test, auto]
+        options: [demo, ping, test, auto]
 
 jobs:
   summary:

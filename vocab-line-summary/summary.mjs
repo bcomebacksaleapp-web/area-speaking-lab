@@ -18,7 +18,9 @@ if (mode === "ping") {
   console.log("ping ส่งสำเร็จ");
   process.exit(0);
 }
-const need = ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
+const demo = mode === "demo"; // ข้อความตัวอย่าง ไม่อ่าน Firebase ส่งให้ตัวเอง
+const need = demo ? ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID"]
+  : ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
 const miss = need.filter((k) => !process.env[k]);
 if (miss.length) { console.error("ขาด Secrets: " + miss.join(", ")); process.exit(1); }
 
@@ -26,8 +28,7 @@ const { VOCAB_UID: uid, LINE_CHANNEL_ACCESS_TOKEN: token } = process.env;
 const to = [process.env.LINE_PARTNER_USER_ID, process.env.SEND_TO_ME === "1" ? process.env.LINE_USER_ID : ""].filter(Boolean);
 const name = process.env.LEARNER_NAME || "แฟน";
 
-admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-const db = admin.firestore();
+const db = demo ? null : (admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) }), admin.firestore());
 
 // วันที่แบบเวลาไทย (UTC+7)
 const bkk = (o = 0) => new Date(Date.now() + 7 * 3600e3 + o * 864e5).toISOString().slice(0, 10);
@@ -39,7 +40,14 @@ async function readApp(col) {
   snap.forEach((d) => { days[d.id] = d.data(); });
   return days;
 }
-const [site, ox] = await Promise.all([readApp("vocabDays"), readApp("oxDays")]);
+function demoData() {
+  const d = (o) => bkk(-o);
+  return [
+    { [d(0)]: { we: ["scaffolding", "formwork", "rebar", "slab", "handover"], ke: ["formwork"] }, [d(1)]: { we: ["beam", "column"] }, [d(2)]: { we: ["footing"] } },
+    { [d(0)]: { we: ["achieve", "benefit", "deliver", "estimate", "improve", "measure", "require", "schedule"], ke: ["deliver", "measure"], dice: 8, q: 5, qc: 4 }, [d(1)]: { we: ["able"] }, [d(2)]: { we: ["about"] } },
+  ];
+}
+const [site, ox] = demo ? demoData() : await Promise.all([readApp("vocabDays"), readApp("oxDays")]);
 
 const words = (t) => (t?.we?.length ? t.we : []);
 const count = (t) => (t?.we?.length ?? t?.w?.length ?? 0);
@@ -66,12 +74,12 @@ if (total === 0) {
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
-const targets = mode === "test" ? [process.env.LINE_USER_ID] : to;
+const targets = mode === "test" || demo ? [process.env.LINE_USER_ID] : to;
 const url = targets.length > 1 ? "https://api.line.me/v2/bot/message/multicast" : "https://api.line.me/v2/bot/message/push";
 const res = await fetch(url, {
   method: "POST",
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-  body: JSON.stringify({ to: targets.length > 1 ? targets : targets[0], messages: [{ type: "text", text: mode === "test" ? "🧪 ทดสอบ (ส่งถึงคุณคนเดียว)\n" + text : text }] }),
+  body: JSON.stringify({ to: targets.length > 1 ? targets : targets[0], messages: [{ type: "text", text: demo ? "🎬 ตัวอย่าง (ข้อมูลสมมติ)\n" + text : mode === "test" ? "🧪 ทดสอบ (ส่งถึงคุณคนเดียว)\n" + text : text }] }),
 });
 const body = await res.text();
 if (!res.ok) { console.error(`LINE ส่งไม่สำเร็จ ${res.status}: ${body}`); process.exit(1); }
