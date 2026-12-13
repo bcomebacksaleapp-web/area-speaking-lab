@@ -5,11 +5,14 @@ import { CATEGORIES, catName } from '../data/meta';
 import { actions, useData } from '../lib/storage';
 import type { CategoryId } from '../types';
 import { ListenButton } from '../components/ui';
+import { OxfordVocab } from './OxfordVocab';
 
 
 export function Vocab() {
   const { favorites, known = [] } = useData();
   const [q, setQ] = useState('');
+  const [book, setBook] = useState<'site' | 'ox'>(() => (localStorage.getItem('area-vocab-book') === 'ox' ? 'ox' : 'site'));
+  const pickBook = (b: 'site' | 'ox') => { setBook(b); try { localStorage.setItem('area-vocab-book', b); } catch { /* storage off */ } };
   const [cat, setCat] = useState<CategoryId | 'all' | 'fav' | 'known' | 'site'>('all');
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -21,6 +24,11 @@ export function Vocab() {
   return (
     <div className="page">
       <h2 className="h2">คลังคำศัพท์</h2>
+      <div className="booktabs" role="tablist" aria-label="ชุดคำศัพท์">
+        <button role="tab" aria-selected={book === 'site'} className={book === 'site' ? 'on' : ''} onClick={() => pickBook('site')}>🏗️ ศัพท์ก่อสร้าง <small>{VOCAB.length}</small></button>
+        <button role="tab" aria-selected={book === 'ox'} className={book === 'ox' ? 'on' : ''} onClick={() => pickBook('ox')}>📘 Oxford 3000 <small>2,977</small></button>
+      </div>
+      {book === 'ox' ? <OxfordVocab /> : <>
       <p className="muted">{VOCAB.length} คำ · ค้นหาได้ทั้งอังกฤษ ไทย และคำอ่าน · ⭐ {favorites.length} คำโปรด · ✓ {known.length} จำได้แล้ว · ซิงก์กับแอป SITE VOCAB</p>
       <input className="search" type="search" placeholder="ค้นหา เช่น concrete หรือ คอนกรีต" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="pills" role="tablist">
@@ -62,6 +70,7 @@ export function Vocab() {
         })}
       </ul>
       {list.length === 0 && <p className="muted center-t">{cat === 'fav' ? 'ยังไม่มีคำโปรด — กดดาวที่คำศัพท์เพื่อบันทึก' : 'ไม่พบคำศัพท์'}</p>}
+      </>}
     </div>
   );
 }

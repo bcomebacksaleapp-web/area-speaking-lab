@@ -206,3 +206,9 @@ details summary { cursor: pointer; }
 .focus-words .chip { margin: 4px 6px 0 0; }
 .focus-words .chip.used { background: #dcfce7; color: #166534; font-weight: 600; }
 .focus-words small { opacity: .75; }
+
+/* Vocab book tabs: construction terms vs Oxford 3000 */
+.booktabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 12px;padding:4px;border-radius:14px;background:var(--line,rgba(127,127,127,.15))}
+.booktabs button{border:0;border-radius:10px;padding:10px 8px;font:inherit;font-weight:600;background:transparent;color:inherit;cursor:pointer;min-height:44px}
+.booktabs button.on{background:var(--card,#fff);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.booktabs small{opacity:.65;font-weight:500;margin-left:4px}
