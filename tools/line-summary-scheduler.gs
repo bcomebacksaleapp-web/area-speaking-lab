@@ -56,3 +56,32 @@ function testNow() { dispatch_('test'); }
 
 /** เทสเตือน (ส่งเฉพาะถ้าวันนี้ยังไม่ได้ฝึก) */
 function testRemind() { dispatch_('remind'); }
+
+/* ---------- รับ userId จาก LINE webhook (ใช้ชั่วคราวตอนหา userId ของแฟน) ----------
+ * Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone) → เอา URL ไปใส่ Webhook URL ของบอท
+ * ให้แฟนพิมพ์ข้อความหาบอท 1 ครั้ง → รันฟังก์ชัน showLineUsers ดู userId → ปิด webhook ใน LINE Developers
+ * เก็บเฉพาะ userId + เวลา (ไม่เก็บข้อความ) ไว้ใน Script Properties ของโปรเจกต์นี้เท่านั้น
+ */
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+    const props = PropertiesService.getScriptProperties();
+    const seen = JSON.parse(props.getProperty('LINE_SEEN_USERS') || '{}');
+    (body.events || []).forEach((ev) => {
+      const id = ev.source && ev.source.userId;
+      if (id) seen[id] = { type: ev.type, at: new Date().toISOString() };
+    });
+    props.setProperty('LINE_SEEN_USERS', JSON.stringify(seen));
+  } catch (err) { console.error(err); }
+  return ContentService.createTextOutput('ok');
+}
+
+/** ดู userId ที่บอทได้รับ (คนที่ทักบอทล่าสุดอยู่บนสุด) */
+function showLineUsers() {
+  const seen = JSON.parse(PropertiesService.getScriptProperties().getProperty('LINE_SEEN_USERS') || '{}');
+  Object.entries(seen).sort((a, b) => b[1].at.localeCompare(a[1].at)).forEach(([id, v]) => console.log(`${id}  ${v.type}  ${v.at}`));
+  if (!Object.keys(seen).length) console.log('ยังไม่มีใครทักบอท');
+}
+
+/** ล้างรายการ userId ที่เก็บไว้ */
+function clearLineUsers() { PropertiesService.getScriptProperties().deleteProperty('LINE_SEEN_USERS'); }
