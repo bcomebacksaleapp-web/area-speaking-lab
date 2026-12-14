@@ -68,6 +68,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#c9a
 .abs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.abs div{background:var(--soft);border-radius:12px;padding:10px;text-align:center}.abs b{display:block;font:700 26px/1 "Source Serif 4",Georgia,serif}.abs span{font-size:13px;color:var(--mute)}
 .dupd{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0 4px}
 @media (prefers-reduced-motion:reduce){.cube{transition:none}.die.roll .cube,.die.roll .shadow{animation:none}}
+.dknown{display:flex;justify-content:center;margin:4px 0 10px}.dknown .btn{min-height:46px;padding:10px 22px;border-radius:999px;font-weight:700;border:2px solid #c9a227;background:#fff8e1;color:#0b2a4a}.dknown .btn.on{background:#1f7a3e;border-color:#1f7a3e;color:#fff}
+.kwh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.kwh h2{margin:0;font-size:20px}
+.kwsum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}.kws{background:#fff;border:1px solid #e6dcc3;border-radius:12px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.kws b{color:#0b2a4a}.kws span{justify-self:end;font-size:13px;color:#555}.kws i{grid-column:1/-1;height:7px;border-radius:9px;background:#eee;overflow:hidden;display:block}.kws em{display:block;height:100%;background:#1f7a3e}
+.kwt{grid-column:1/-1;font-size:14px;color:#333}.kwr .kwb{display:flex;gap:6px;align-items:center}.btn.sm{min-height:34px;padding:4px 12px;font-size:13px}
+.tabs #knN{font-size:12px;background:#1f7a3e;color:#fff;border-radius:999px;padding:1px 7px;margin-left:2px}
 </style>
 </head>
 <body>
@@ -97,6 +103,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#c9a
     <button role="tab" data-v="card" aria-selected="false">การ์ดท่องจำ</button>
     <button role="tab" data-v="quiz" aria-selected="false">ทดสอบ</button>
     <button role="tab" data-v="list" aria-selected="false">คลังคำศัพท์</button>
+    <button role="tab" data-v="known" aria-selected="false">✓ จำได้แล้ว <b id="knN">0</b></button>
     <button role="tab" data-v="pr" aria-selected="false">รวมคำอ่าน</button>
     <button role="tab" data-v="log" aria-selected="false">บันทึกการฝึก</button>
     <button role="tab" data-v="about" aria-selected="false">เกี่ยวกับแอป</button>
@@ -342,6 +349,12 @@ main{max-width:860px;margin:0 auto;padding:20px max(4vw,14px) 48px}
     <div class="prtop"><input class="search" id="prq" type="search" placeholder="ค้นหาคำ หรือคำอ่าน เช่น ชั่น, beam"><select id="prl"><option value="0">ทุก Level</option><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select><button id="prcp">คัดลอกทั้งหมด</button></div>
     <div style="font-size:13px;color:var(--mute);line-height:1.9"><b style="color:var(--bad)">ตัวแดง</b> = พยางค์ที่เน้น เสียงสูง ยาว ดัง · <span>ตัวเทา</span> = พยางค์เบา · <span class="fx">จุดฟ้า</span> = เสียงท้ายที่คนไทยมักทิ้ง (เช่น tes<span class="fx">t</span> = เทส<span class="fx">ท์</span>) · <span id="prn"></span></div>
     <div id="prlist" class="prg"></div>
+  </section>
+  <section id="v-known" hidden>
+    <div class="kwh"><h2>✓ คำที่จำได้แล้ว</h2><button class="btn" id="kwCp">คัดลอกทั้งหมด</button></div>
+    <div id="kwSum" class="kwsum"></div>
+    <div class="chips" id="kwF"></div>
+    <div id="kwRows"></div>
   </section>
   <section id="v-list" hidden>
     <input class="search" id="q" type="search" placeholder="ค้นหา เช่น accept, ยอมรับ"><div class="chips" id="lf"></div><div class="lfn" id="lfn"></div>
@@ -6419,7 +6432,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}try{window.SVsync&&window.SVsync(k)}catch(e){}};
 const dkey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-let known=new Set(ld("ox-known",[]));const saveK=()=>sv("ox-known",[...known]);
+let known=new Set(ld("ox-known",[]));const saveK=()=>{sv("ox-known",[...known]);try{knN()}catch(e){}};
 const FAV=new Set(ld("ox-fav",[]));
 function toggleFav(i){FAV.has(i)?FAV.delete(i):FAV.add(i);sv("ox-fav",[...FAV]);favPaint(i);try{chips()}catch(e){}}
 function favPaint(i){for(const b of document.querySelectorAll(`[data-fav="${i}"]`)){const on=FAV.has(i);b.classList.toggle("on",on);b.textContent=on?"★":"☆";b.setAttribute("aria-pressed",on)}}
@@ -6643,8 +6656,27 @@ $("#prlist").addEventListener("click",e=>{const b=e.target.closest("[data-say]")
 $("#prcp").onclick=()=>{const t=prRows.map(w=>`${w.e}\t${w.p}\t${w.t}`).join("\n");const b=$("#prcp");
   try{navigator.clipboard.writeText(t).then(()=>{b.textContent="คัดลอกแล้ว ✓";setTimeout(()=>b.textContent="คัดลอกทั้งหมด",1800)},()=>{b.textContent="คัดลอกไม่ได้"})}catch(e){b.textContent="คัดลอกไม่ได้"}};
 function view(v){for(const b of document.querySelectorAll("[role=tab]"))b.setAttribute("aria-selected",b.dataset.v===v);
-  for(const s of["dice","today","card","quiz","list","log","pr","about"])$("#v-"+s).hidden=s!==v;
-  if(v==="dice")dCount();if(v==="about")about();if(v==="today")today();if(v==="card")stats();if(v==="quiz")quiz();if(v==="list")list();if(v==="log")logView();if(v==="pr")prView()}
+  for(const s of["dice","today","card","quiz","list","known","log","pr","about"])$("#v-"+s).hidden=s!==v;
+  if(v==="dice")dCount();if(v==="about")about();if(v==="today")today();if(v==="card")stats();if(v==="quiz")quiz();if(v==="list")list();if(v==="known")kwView();if(v==="log")logView();if(v==="pr")prView()}
+
+/* ---- แท็บรวมคำที่จำได้ ---- */
+let KWF="all";
+const lvOf=w=>(w.c||"").split(" · ")[0];
+function knN(){const n=$("#knN");if(n)n.textContent=known.size}
+function kwView(){knN();const ids=[...known].reverse().filter(i=>W[i]);const LV=["A1","A2","B1","B2"];
+  $("#kwSum").innerHTML=LV.map(l=>{const tot=W.filter(w=>lvOf(w)===l).length,k=ids.filter(i=>lvOf(W[i])===l).length,pc=tot?Math.round(k/tot*100):0;
+    return `<div class="kws"><b>${l}</b><span>${k}/${tot}</span><i><em style="width:${pc}%"></em></i></div>`}).join("")+`<div class="kwt">รวม <b>${ids.length}</b> / ${W.length} คำ (${W.length?Math.round(ids.length/W.length*100):0}%)</div>`;
+  $("#kwF").innerHTML=[["all","ทั้งหมด"],...LV.map(l=>[l,l])].map(([k,t])=>`<button class="chip ${KWF===k?"on":""}" data-kwf="${k}">${t}</button>`).join("");
+  const list=ids.filter(i=>KWF==="all"||lvOf(W[i])===KWF);
+  $("#kwRows").innerHTML=list.length?list.map(i=>{const w=W[i];return `<div class="row kwr"><div class="e en">${markEn(w.e)}</div><div class="t">${esc(w.t)} <span class="cat">${esc(lvOf(w))}</span></div>
+    <span class="kwb"><button class="ib play" data-kwsay="${esc(w.e)}" aria-label="ฟัง ${esc(w.e)}">${ico("play")}</button><button class="btn sm" data-kwun="${i}" aria-label="ยกเลิกจำได้ ${esc(w.e)}">ยกเลิก</button></span>
+    <div class="m">อ่านว่า ${esc(w.p)}</div></div>`}).join(""):`<div class="empty">${known.size?"ไม่มีคำในระดับนี้":"ยังไม่มีคำที่จำได้ — กด “✓ จำคำนี้ได้แล้ว” หลังทอยลูกเต๋า หรือติ๊ก “จำได้แล้ว” ในบทเรียน"}</div>`}
+$("#v-known").addEventListener("click",e=>{const f=e.target.closest("[data-kwf]");if(f){KWF=f.dataset.kwf;kwView();return}
+  const sp=e.target.closest("[data-kwsay]");if(sp){speak(sp.dataset.kwsay);return}
+  const u=e.target.closest("[data-kwun]");if(u){known.delete(+u.dataset.kwun);saveK();kwView();try{dCount()}catch(_){}}});
+$("#kwCp").onclick=()=>{const t=[...known].reverse().filter(i=>W[i]).map(i=>`${W[i].e}\t${W[i].t}\t${lvOf(W[i])}`).join("\n");const b=$("#kwCp");
+  try{navigator.clipboard.writeText(t).then(()=>{b.textContent="คัดลอกแล้ว ✓";setTimeout(()=>b.textContent="คัดลอกทั้งหมด",1800)},()=>{b.textContent="คัดลอกไม่ได้"})}catch(e){b.textContent="คัดลอกไม่ได้"}};
+setTimeout(knN,0);
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[role=tab]");if(b)view(b.dataset.v)});
 document.addEventListener("keydown",e=>{if($("#v-card").hidden||e.target.matches("input,select"))return;
   if(e.key===" "){e.preventDefault();$("#flip").classList.toggle("on")}else if(e.key==="ArrowRight")step(1);else if(e.key==="ArrowLeft")step(-1);else if(e.key==="ArrowUp")mark(true);else if(e.key==="ArrowDown")mark(false)});
@@ -6658,7 +6690,7 @@ function tick(){try{const A=window.AudioContext||window.webkitAudioContext;const
 let dHis=ld("ox-dhis",[]),dCur=null;
 function dPool(){const L=+$("#dLv").value;let p=W.filter(w=>!L||w.L===L);if($("#dNew").checked){const q=p.filter(w=>!known.has(w.id));if(q.length)p=q}return p}
 function dCount(){const t=LOG[dkey()];$("#dCnt").textContent=(t&&t.dice)||0;const p=dPool();$("#dPool").textContent=`สุ่มจาก ${p.length} คำ`}
-function dShow(i){dCur=i;$("#diceOut").innerHTML=art(i,null,known.has(i));recGet(i).then(b=>{if(b)showRec(i,b)});
+function dShow(i){dCur=i;const kn=known.has(i);$("#diceOut").innerHTML=`<div class="dknown"><button type="button" class="btn ${kn?"on":""}" data-dknown="${i}" aria-pressed="${kn}">${kn?"✓ จำได้แล้ว (กดเพื่อยกเลิก)":"✓ จำคำนี้ได้แล้ว"}</button></div>`+art(i,null,kn);recGet(i).then(b=>{if(b)showRec(i,b)});
   $("#dHis").innerHTML=dHis.slice().reverse().map(k=>W[k]?`<button data-dh="${k}">${esc(W[k].e)}</button>`:"").join("")}
 function roll(){const p=dPool();if(!p.length)return;const die=$("#die");die.classList.remove("roll");void die.offsetWidth;die.classList.add("roll");
   if(roll.busy)return;roll.busy=true;tick();const fv=1+Math.floor(Math.random()*6);if(flat()){let k=0;const tk=setInterval(()=>{pips(1+Math.floor(Math.random()*6));if(++k>6){clearInterval(tk);pips(fv)}},90)}else face(fv);
@@ -6670,7 +6702,9 @@ for(const id of["#dLv","#dNew"])$(id).addEventListener("change",()=>{sv("ox-dopt
 $("#dAuto").addEventListener("change",()=>sv("ox-dopt",{L:$("#dLv").value,n:$("#dNew").checked,a2:$("#dAuto").checked}));
 {const o=ld("ox-dopt",null);if(o){$("#dLv").value=o.L;$("#dNew").checked=o.n;$("#dAuto").checked=o.a2===true}}
 $("#dHis").addEventListener("click",e=>{const b=e.target.closest("[data-dh]");if(b)dShow(+b.dataset.dh)});
-$("#diceOut").addEventListener("click",e=>{const s=e.target.closest("[data-say]");if(s){speak(s.dataset.say);logW(dCur);playWord(dCur);return}
+function dKnown(i,on){if(on){known.add(i);logW(i,"k")}else known.delete(i);saveK();const st=ld("ox-day",null);if(st&&st.ids&&st.ids.includes(i)){st.done=st.done.filter(x=>x!==i);if(on)st.done.push(i);sv("ox-day",st)}dShow(i);dCount();try{chips()}catch(e){}}
+$("#diceOut").addEventListener("change",e=>{const c=e.target.closest("[data-got]");if(c)dKnown(+c.dataset.got,c.checked)});
+$("#diceOut").addEventListener("click",e=>{const kb=e.target.closest("[data-dknown]");if(kb){dKnown(+kb.dataset.dknown,!known.has(+kb.dataset.dknown));return}const s=e.target.closest("[data-say]");if(s){speak(s.dataset.say);logW(dCur);playWord(dCur);return}
   const sp=e.target.closest("[data-spell]");if(sp){spell(sp.dataset.spell);logW(dCur);playWord(dCur);return}
   const r=e.target.closest("[data-recbtn]");if(r)recClick(+r.dataset.recbtn,r)});
 $("#diceOut").addEventListener("change",e=>{const c=e.target.closest("[data-got]");if(!c)return;const i=+c.dataset.got;
@@ -6690,7 +6724,7 @@ function lfPaint(){$("#lf").innerHTML=LFS.map(([k,t])=>`<button aria-pressed="${
 $("#lf").addEventListener("click",e=>{const b=e.target.closest("[data-lf]");if(!b)return;LF=b.dataset.lf;sv("ox-lf",LF);list()});
 function about(){$("#abVer").textContent=`เวอร์ชัน 1.4 · build ${OX_VER} · ${W.length} คำ`;
   const c=k=>W.filter(LFT[k]).length;$("#abStat").innerHTML=[["A1",c("1")],["A2",c("2")],["B1–B2",c("3")],["จำแล้ว",c("known")]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join("")}
-const OX_VER=/*OXVER*/"33";$("#dVer").textContent=`v1.4 · build ${OX_VER} · ${W.length} คำ`;
+const OX_VER=/*OXVER*/"35";$("#dVer").textContent=`v1.4 · build ${OX_VER} · ${W.length} คำ`;
 async function upd(auto){const b=$("#dUpd");if(!auto){b.disabled=true;b.textContent="กำลังตรวจ…"}
   try{const r=await fetch("index.html?t="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const OX_VER=\/\*OXVER\*\/"([^"]*)"/);
     if(m&&m[1]!==OX_VER){try{const c=await caches.open("ox-v"+m[1]);await c.put("index.html",new Response(t,{headers:{"Content-Type":"text/html"}}))}catch(e){}
