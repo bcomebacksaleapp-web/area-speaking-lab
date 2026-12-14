@@ -168,7 +168,7 @@ main{max-width:860px;margin:0 auto;padding:20px max(4vw,14px) 48px}
     <div class="setup">
       <label>ระดับ <select id="dLv"><option value="0">ทุกระดับ</option><option value="1">A1</option><option value="2">A2</option><option value="3">B1–B2</option></select></label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dNew" checked> เฉพาะคำที่ยังจำไม่ได้</label>
-      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dAuto" checked> พูดคำอัตโนมัติ</label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="dAuto"> พูดคำอัตโนมัติ</label>
       <label>ลูกเต๋า <select id="dSty"><option value="3d">3D</option><option value="flat">แบบเรียบ (เดิม)</option></select></label>
     </div>
     <div class="dz">
@@ -6665,9 +6665,9 @@ function roll(){const p=dPool();if(!p.length)return;const die=$("#die");die.clas
   setTimeout(()=>{roll.busy=false;dHis=dHis.filter(x=>x!==w.id).concat(w.id).slice(-40);sv("ox-dhis",dHis);
     const t=lg();t.dice=(t.dice||0)+1;sv("ox-log",LOG);logW(w.id);dShow(w.id);dCount();if($("#dAuto").checked)speak(w.e)},1000)}
 $("#die").addEventListener("click",roll);
-for(const id of["#dLv","#dNew"])$(id).addEventListener("change",()=>{sv("ox-dopt",{L:$("#dLv").value,n:$("#dNew").checked,a:$("#dAuto").checked});dCount()});
-$("#dAuto").addEventListener("change",()=>sv("ox-dopt",{L:$("#dLv").value,n:$("#dNew").checked,a:$("#dAuto").checked}));
-{const o=ld("ox-dopt",null);if(o){$("#dLv").value=o.L;$("#dNew").checked=o.n;$("#dAuto").checked=o.a!==false}}
+for(const id of["#dLv","#dNew"])$(id).addEventListener("change",()=>{sv("ox-dopt",{L:$("#dLv").value,n:$("#dNew").checked,a2:$("#dAuto").checked});dCount()});
+$("#dAuto").addEventListener("change",()=>sv("ox-dopt",{L:$("#dLv").value,n:$("#dNew").checked,a2:$("#dAuto").checked}));
+{const o=ld("ox-dopt",null);if(o){$("#dLv").value=o.L;$("#dNew").checked=o.n;$("#dAuto").checked=o.a2===true}}
 $("#dHis").addEventListener("click",e=>{const b=e.target.closest("[data-dh]");if(b)dShow(+b.dataset.dh)});
 $("#diceOut").addEventListener("click",e=>{const s=e.target.closest("[data-say]");if(s){speak(s.dataset.say);logW(dCur);playWord(dCur);return}
   const sp=e.target.closest("[data-spell]");if(sp){spell(sp.dataset.spell);logW(dCur);playWord(dCur);return}
@@ -6689,7 +6689,7 @@ function lfPaint(){$("#lf").innerHTML=LFS.map(([k,t])=>`<button aria-pressed="${
 $("#lf").addEventListener("click",e=>{const b=e.target.closest("[data-lf]");if(!b)return;LF=b.dataset.lf;sv("ox-lf",LF);list()});
 function about(){$("#abVer").textContent=`เวอร์ชัน 1.4 · build ${OX_VER} · ${W.length} คำ`;
   const c=k=>W.filter(LFT[k]).length;$("#abStat").innerHTML=[["A1",c("1")],["A2",c("2")],["B1–B2",c("3")],["จำแล้ว",c("known")]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join("")}
-const OX_VER=/*OXVER*/"29";$("#dVer").textContent=`v1.4 · build ${OX_VER} · ${W.length} คำ`;
+const OX_VER=/*OXVER*/"32";$("#dVer").textContent=`v1.4 · build ${OX_VER} · ${W.length} คำ`;
 async function upd(auto){const b=$("#dUpd");if(!auto){b.disabled=true;b.textContent="กำลังตรวจ…"}
   try{const r=await fetch("index.html?t="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const OX_VER=\/\*OXVER\*\/"([^"]*)"/);
     if(m&&m[1]!==OX_VER){try{const c=await caches.open("ox-v"+m[1]);await c.put("index.html",new Response(t,{headers:{"Content-Type":"text/html"}}))}catch(e){}
