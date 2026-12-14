@@ -15,15 +15,17 @@ const REPO = 'bcomebacksaleapp-web/area-speaking-lab';
 const WORKFLOW = 'vocab-line-summary.yml';
 const HOUR = 21, MINUTE = 30;          // ส่งสรุปหา Namfon
 const REMIND_HOUR = 20, REMIND_MINUTE = 0; // เตือน PP ถ้ายังไม่ได้ฝึก
+const TOKEN_ALERT_DAYS = [90, 60, 30, 14, 7, 3, 1]; // เตือนก่อน GH_TOKEN หมดอายุ (ตรวจทุกวัน ~09:00)
+const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens';
 
-function dispatch_(mode) {
+function dispatch_(mode, text) {
   const token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
   if (!token) throw new Error('ยังไม่ได้ใส่ GH_TOKEN ใน Script Properties');
   const res = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
     method: 'post',
     contentType: 'application/json',
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-    payload: JSON.stringify({ ref: 'main', inputs: { mode } }),
+    payload: JSON.stringify({ ref: 'main', inputs: text ? { mode, text } : { mode } }),
     muteHttpExceptions: true,
   });
   const code = res.getResponseCode();
@@ -47,8 +49,9 @@ function eveningRemind() {
 function setup() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('eveningRemind').timeBased().everyDays(1).atHour(REMIND_HOUR).nearMinute(REMIND_MINUTE).inTimezone('Asia/Bangkok').create();
+  ScriptApp.newTrigger('tokenCheck').timeBased().everyDays(1).atHour(9).nearMinute(0).inTimezone('Asia/Bangkok').create();
   ScriptApp.newTrigger('dailySummary').timeBased().everyDays(1).atHour(HOUR).nearMinute(MINUTE).inTimezone('Asia/Bangkok').create();
-  console.log(`ตั้งเวลาแล้ว: เตือน ~${REMIND_HOUR}:${String(REMIND_MINUTE).padStart(2, '0')} · สรุป ~${HOUR}:${MINUTE}`);
+  console.log(`ตั้งเวลาแล้ว: เช็ค token ~09:00 · เตือน ~${REMIND_HOUR}:${String(REMIND_MINUTE).padStart(2, '0')} · สรุป ~${HOUR}:${MINUTE}`);
 }
 
 /** เทส: ส่งสรุปจริงของวันนี้เข้า LINE ของคุณคนเดียว */
@@ -85,3 +88,52 @@ function showLineUsers() {
 
 /** ล้างรายการ userId ที่เก็บไว้ */
 function clearLineUsers() { PropertiesService.getScriptProperties().deleteProperty('LINE_SEEN_USERS'); }
+
+/* ---------- เตือนก่อน GH_TOKEN หมดอายุ ----------
+ * อ่านวันหมดอายุจริงจาก GitHub (header github-authentication-token-expiration) ไม่ต้องจดเอง
+ * เตือนทาง LINE หา PP เมื่อเหลือ ≤ 90/60/30/14/7/3/1 วัน (แต่ละระดับเตือนครั้งเดียว ถ้าวันไหนตัวตั้งเวลาพลาดก็ยังไม่หลุด)
+ * ต่ออายุแล้ว (Regenerate + วาง GH_TOKEN ใหม่) ระบบจะรีเซ็ตเองเมื่อวันหมดอายุเปลี่ยน
+ */
+function tokenStatus_() {
+  const token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!token) return { ok: false, why: 'ยังไม่ได้ใส่ GH_TOKEN' };
+  const res = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }, muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() === 401) return { ok: false, why: 'token หมดอายุหรือถูกลบแล้ว' };
+  const h = res.getAllHeaders();
+  const raw = h['github-authentication-token-expiration'] || h['Github-Authentication-Token-Expiration'];
+  if (!raw) return { ok: true, never: true };
+  const exp = new Date(String(raw).replace(' ', 'T').replace(' ', ''));
+  const days = Math.ceil((exp.getTime() - Date.now()) / 864e5);
+  return { ok: true, exp, days, raw: String(raw) };
+}
+
+function tokenCheck() {
+  const st = tokenStatus_();
+  const props = PropertiesService.getScriptProperties();
+  if (!st.ok) { console.error(st.why); return; } // หมดแล้วส่ง LINE ไม่ได้ — ต้องต่ออายุเอง
+  if (st.never) { console.log('token ไม่มีวันหมดอายุ'); return; }
+  const key = 'TOKEN_ALERTED_' + st.raw.slice(0, 10); // รีเซ็ตเองเมื่อได้ token ใหม่ (วันหมดอายุเปลี่ยน)
+  const done = JSON.parse(props.getProperty(key) || '[]');
+  const due = TOKEN_ALERT_DAYS.filter((d) => st.days <= d && !done.includes(d));
+  console.log(`token เหลือ ${st.days} วัน (หมด ${st.raw}) · ต้องเตือน: ${due.join(',') || '-'}`);
+  if (!due.length) return;
+  const d = Utilities.formatDate(st.exp, 'Asia/Bangkok', 'd MMM yyyy');
+  const urgent = st.days <= 7 ? '🚨' : st.days <= 30 ? '⚠️' : '🔑';
+  const text = `${urgent} token ระบบสรุป LINE จะหมดอายุในอีก ${st.days} วัน (${d})\n` +
+    `ถ้าหมดแล้ว Namfon จะไม่ได้รับรายงาน และ PP จะไม่ได้รับข้อความเตือน\n\n` +
+    `วิธีต่ออายุ (2 นาที):\n1) ${TOKEN_PAGE} → AREA send LINE → Regenerate token → คัดลอก\n` +
+    `2) Apps Script "Area Lab - LINE summary scheduler" → ⚙️ → Script Properties → GH_TOKEN → วางค่าใหม่ → บันทึก`;
+  dispatch_('ping', text);
+  props.setProperty(key, JSON.stringify(done.concat(due)));
+}
+
+/** เทส: ส่งสถานะ token ปัจจุบันเข้า LINE ของ PP (ไม่นับเป็นการเตือน) */
+function testTokenCheck() {
+  const st = tokenStatus_();
+  if (!st.ok) { console.error(st.why); return; }
+  const msg = st.never ? '🔑 token ไม่มีวันหมดอายุ' : `🔑 ทดสอบระบบเตือน token: เหลือ ${st.days} วัน (หมด ${Utilities.formatDate(st.exp, 'Asia/Bangkok', 'd MMM yyyy')})\nจะเตือนอีกครั้งเมื่อเหลือ ${TOKEN_ALERT_DAYS.join('/')} วัน`;
+  console.log(msg);
+  dispatch_('ping', msg);
+}
