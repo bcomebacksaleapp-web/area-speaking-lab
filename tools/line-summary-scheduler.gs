@@ -1,5 +1,6 @@
 /**
  * Area Lab — ตัวตั้งเวลาส่งสรุป LINE (Google Apps Script)
+ * ทุกวันราว 20:00 น. เตือน PP ถ้ายังไม่ได้ฝึก (mode=remind-scheduled)
  * ทุกวันราว 21:30 น. (±15 นาที) สั่ง GitHub workflow "Vocab - LINE daily summary" แบบ mode=scheduled
  * (ถ้าวันนั้นส่งไปแล้ว ระบบจะข้ามเอง ไม่ส่งซ้ำ)
  *
@@ -12,7 +13,8 @@
  */
 const REPO = 'bcomebacksaleapp-web/area-speaking-lab';
 const WORKFLOW = 'vocab-line-summary.yml';
-const HOUR = 21, MINUTE = 30;
+const HOUR = 21, MINUTE = 30;          // ส่งสรุปหา Namfon
+const REMIND_HOUR = 20, REMIND_MINUTE = 0; // เตือน PP ถ้ายังไม่ได้ฝึก
 
 function dispatch_(mode) {
   const token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
@@ -35,12 +37,22 @@ function dailySummary() {
   catch (e) { Utilities.sleep(60 * 1000); dispatch_('scheduled'); } // ลองใหม่อีกครั้งหลัง 1 นาที
 }
 
-/** รันครั้งเดียว: ลบตัวตั้งเวลาเก่าของโปรเจกต์นี้ แล้วสร้างใหม่ทุกวัน 21:30 (±15 นาที) */
+/** ตัวตั้งเวลาเตือนตอนเย็น */
+function eveningRemind() {
+  try { dispatch_('remind-scheduled'); }
+  catch (e) { Utilities.sleep(60 * 1000); dispatch_('remind-scheduled'); }
+}
+
+/** รันครั้งเดียว: ลบตัวตั้งเวลาเก่าของโปรเจกต์นี้ แล้วสร้างใหม่ เตือน 20:00 + สรุป 21:30 (±15 นาที) */
 function setup() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('eveningRemind').timeBased().everyDays(1).atHour(REMIND_HOUR).nearMinute(REMIND_MINUTE).inTimezone('Asia/Bangkok').create();
   ScriptApp.newTrigger('dailySummary').timeBased().everyDays(1).atHour(HOUR).nearMinute(MINUTE).inTimezone('Asia/Bangkok').create();
-  console.log(`ตั้งเวลาแล้ว: ทุกวัน ~${HOUR}:${MINUTE}`);
+  console.log(`ตั้งเวลาแล้ว: เตือน ~${REMIND_HOUR}:${String(REMIND_MINUTE).padStart(2, '0')} · สรุป ~${HOUR}:${MINUTE}`);
 }
 
 /** เทส: ส่งสรุปจริงของวันนี้เข้า LINE ของคุณคนเดียว */
 function testNow() { dispatch_('test'); }
+
+/** เทสเตือน (ส่งเฉพาะถ้าวันนี้ยังไม่ได้ฝึก) */
+function testRemind() { dispatch_('remind'); }
