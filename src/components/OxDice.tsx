@@ -20,6 +20,18 @@ function tick() {
   try { navigator.vibrate?.([30, 60, 30]); } catch { /* no vibration */ }
 }
 
+/** Auto-speak the rolled word — off by default (user asked: no sound unless pressed). Shared by both dice. */
+const AUTO_KEY = 'area-dice-autospeak';
+export const diceAutoSpeak = () => { try { return localStorage.getItem(AUTO_KEY) === '1'; } catch { return false; } };
+export function DiceAutoToggle() {
+  const [on, setOn] = useState(diceAutoSpeak);
+  return (
+    <label className="check xs" style={{ justifyContent: 'center' }}>
+      <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem(AUTO_KEY, e.target.checked ? '1' : '0'); } catch { /* */ } }} /> 🔊 อ่านคำอัตโนมัติหลังทอย
+    </label>
+  );
+}
+
 export function OxDice<T>({ pick, onLand }: { pick: () => T | null; onLand: (v: T | null) => void }) {
   const [face, setFace] = useState(6);
   const [spin, setSpin] = useState(0);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { actions, useData } from '../lib/storage';
 import { ListenButton } from '../components/ui';
 import { oxfordUrl } from '../lib/oxford.ts';
-import { OxDice } from '../components/OxDice';
+import { OxDice, DiceAutoToggle, diceAutoSpeak } from '../components/OxDice';
 import { OxPlan } from '../components/OxPlan';
 
 /**
@@ -97,7 +97,7 @@ export function OxfordVocab() {
     if (!r) return;
     setHit(r);
     setRecent((x) => [...x.filter((w) => w !== r[0]), r[0]].slice(-20));
-    try { const u = new SpeechSynthesisUtterance(r[0]); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
+    if (diceAutoSpeak()) try { const u = new SpeechSynthesisUtterance(r[0]); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,6 +118,7 @@ export function OxfordVocab() {
       <OxPlan total={lvStats.total} done={lvStats.done} />
       <div className="ox-dicebox card">
         <OxDice pick={roll} onLand={land} />
+        <DiceAutoToggle />
         <div className="ox-dicetxt"><b>ทอยลูกเต๋า สุ่ม 1 คำ</b><span className="muted">สุ่มจากตัวกรองที่เลือก ({list.length.toLocaleString()} คำ) · คำที่ยังไม่จำมาก่อน</span></div>
       </div>
       {hit && <ul className="vlist">{card(hit, true)}</ul>}

@@ -6,7 +6,7 @@ import { actions, useData } from '../lib/storage';
 import type { CategoryId } from '../types';
 import { ListenButton } from '../components/ui';
 import { OxfordVocab } from './OxfordVocab';
-import { OxDice } from '../components/OxDice';
+import { OxDice, DiceAutoToggle, diceAutoSpeak } from '../components/OxDice';
 import type { VocabItem } from '../types';
 
 
@@ -67,7 +67,7 @@ export function Vocab() {
     if (!v) return;
     setHit(v);
     setRecent((x) => [...x.filter((w) => w !== v.en), v.en].slice(-20));
-    try { const u = new SpeechSynthesisUtterance(v.en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
+    if (diceAutoSpeak()) try { const u = new SpeechSynthesisUtterance(v.en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no voice */ }
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,6 +84,7 @@ export function Vocab() {
       <p className="muted">{VOCAB.length} คำ · ค้นหาได้ทั้งอังกฤษ ไทย และคำอ่าน · ⭐ {favorites.length} คำโปรด · ✓ {known.length} จำได้แล้ว · ซิงก์กับแอป SITE VOCAB</p>
       <div className="ox-dicebox card">
         <OxDice pick={pick} onLand={land} />
+        <DiceAutoToggle />
         <div className="ox-dicetxt"><b>ทอยลูกเต๋า สุ่มศัพท์ก่อสร้าง 1 คำ</b><span className="muted">สุ่มจากหมวดที่เลือก ({list.length} คำ) · คำที่ยังไม่จำมาก่อน</span></div>
       </div>
       {hit && <ul className="vlist">{card(hit, true)}</ul>}
