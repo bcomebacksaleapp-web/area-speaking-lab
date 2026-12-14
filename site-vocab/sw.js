@@ -1,5 +1,5 @@
 // แก้ index.html ทุกครั้ง ให้เพิ่มเลขเวอร์ชันนี้ และ APP_VERSION ใน index.html ให้ตรงกัน (vocab-v9 ↔ "v9")
-const CACHE = "vocab-v9"; // ต้องตรงกับ APP_VERSION ใน index.html
+const CACHE = "vocab-v10"; // ต้องตรงกับ APP_VERSION ใน index.html
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
