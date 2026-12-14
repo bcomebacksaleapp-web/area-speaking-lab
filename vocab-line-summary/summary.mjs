@@ -86,9 +86,40 @@ if (mode === "remind") {
   let prev = 0; for (let o = 1; practiced(bkk(-o)); o++) prev++;
   let sd = [...today].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11);
   const pk = (a) => { sd = (sd * 1664525 + 1013904223) >>> 0; return a[(sd >>> 8) % a.length]; };
-  const head = pk(["⏰ ยังไม่ได้ฝึกวันนี้นะ PP", "🐷 PP~ วันนี้ยังไม่ได้ฝึกเลย", "📚 เตือนเบาๆ: วันนี้ยังไม่มีการฝึก", "⏰ อีกนิดเดียวก็หมดวันแล้ว"]);
-  const body = prev > 1 ? `🔥 streak ${prev} วันจะหลุดถ้าไม่ฝึกวันนี้` : pk(["ทอยลูกเต๋าสัก 5 คำก็พอ 🎲", "ฝึก 5 นาทีก่อนนอนก็ได้ 👍", "เริ่มจากคำเดียวก่อนก็ได้ 🙂"]);
-  const txt = [head, body, "", "👉 กด “เมนูแอป” ด้านล่างเพื่อเปิดแอปฝึก", `📨 สรุปจะส่งหา ${process.env.PARTNER_NAME || "แฟน"} ราว 21:30 น.`].join("\n");
+  // โค้ชส่วนตัว: สไตล์เทรนเนอร์ฟิตเนส — ศัพท์ = กล้ามเนื้อ, วันละคำ = rep, แผน = โปรแกรมเทรน
+  let knownN = 0;
+  try { const sv = (await db.doc(`users/${uid}/shared/vocab`).get()).data()?.known || {}; knownN = Object.values(sv).filter((v) => v && (v.v === true || v.v === 1)).length; } catch { /* ไม่มีข้อมูลก็ข้าม */ }
+  const goalN = Number(process.env.DAILY_GOAL || 10);
+  const left = Math.max(0, 2977 - knownN), days = Math.ceil(left / goalN);
+  const HEAD = [
+    "💪 PP! ถึงเวลาเข้ายิมคำศัพท์แล้ว", "🏋️ โค้ชเรียกแล้ว PP — วันนี้ยังไม่ได้เทรนเลยนะ", "⏱️ PP วอร์มอัพสมองกันหน่อย",
+    "🔥 PP ยังเหลือเซ็ตของวันนี้ค้างอยู่", "📋 เช็คโปรแกรมวันนี้: ยังไม่ได้เริ่มเลย PP", "🥊 PP พร้อมยัง? เซ็ตแรกรออยู่",
+    "🏃 ยังไม่สายนะ PP — ลุยเซ็ตเดียวก็นับ", "🧠 กล้ามสมองยังไม่ได้ออกแรงวันนี้ PP",
+  ];
+  const STREAK = prev > 1 ? [
+    `🔥 ทำมา ${prev} วันติด อย่าให้ขาดตอนวันนี้ ความต่อเนื่องคือสิ่งที่ทำให้กล้ามขึ้น`,
+    `🔥 streak ${prev} วันกำลังสวย — ข้ามวันนี้เท่ากับเริ่มนับใหม่นะ`,
+    `🔥 ${prev} วันติดแล้ว! โค้ชไม่ยอมให้หลุดง่ายๆ หรอก`,
+  ] : [
+    "วันแรกยากสุดเสมอ ผ่านวันนี้ไปได้ พรุ่งนี้จะง่ายขึ้น",
+    "ไม่ต้องหนัก ขอแค่มาตามนัด ร่างกาย (และสมอง) จะจำเอง",
+    "เริ่มใหม่ได้ทุกวัน วันนี้แหละวันที่ 1 ของ streak ใหม่",
+  ];
+  const SET = [
+    `🎯 เซ็ตวันนี้: ${goalN} คำ (≈10 นาที) — ทอยลูกเต๋า ${goalN} ครั้ง จบ`,
+    `🎯 โปรแกรมวันนี้: วอร์มอัพ 3 คำ → เซ็ตหลัก ${Math.max(goalN - 3, 2)} คำ → คูลดาวน์ ฟังเสียงทวน`,
+    `🎯 แค่ ${Math.ceil(goalN / 2)} คำก็ยังดี — ทำครึ่งเซ็ตดีกว่าข้ามวัน`,
+    `🎯 เป้าวันนี้ ${goalN} คำ · กด ✓ จำคำนี้ได้แล้ว ทุกคำที่มั่นใจ`,
+  ];
+  const PLAN = knownN ? [
+    `📈 ตามแผน: จำได้แล้ว ${knownN.toLocaleString()} / 2,977 คำ · ถ้าวันละ ${goalN} คำ อีก ~${days} วันครบ Oxford 3000`,
+    `📈 ความคืบหน้า ${Math.round((knownN / 2977) * 100)}% ของโปรแกรม — อย่าให้กราฟหยุดวันนี้`,
+  ] : [`📈 ตามแผน วันละ ${goalN} คำ ≈ ${Math.ceil(2977 / goalN)} วันครบ Oxford 3000 — เริ่มนับวันแรกได้เลย`];
+  const CLOSE = [
+    "No pain, no gain — แต่วันนี้แค่ 10 นาทีเอง 😄", "โค้ชรออยู่ อย่าเทนะ 💪", "ทำเสร็จแล้วพักได้เต็มที่ ✌️",
+    "กล้ามไม่ขึ้นในวันเดียว แต่หายได้ในไม่กี่วัน — ไปลุย!", "Consistency > Intensity 🔁", "Let's go PP! 🚀",
+  ];
+  const txt = [pk(HEAD), pk(STREAK), "", pk(SET), pk(PLAN), "", pk(CLOSE), "", "👉 กด “เมนูแอป” ด้านล่างเพื่อเริ่มเทรน", `📨 สรุปจะส่งหา ${process.env.PARTNER_NAME || "แฟน"} ราว 21:30 น.`].join("\n");
   const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: txt }] }) });
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
   if (sentRef) await sentRef.set({ lastRemind: today }, { merge: true });
