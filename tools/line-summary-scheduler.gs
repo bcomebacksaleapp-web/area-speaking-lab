@@ -104,7 +104,10 @@ function tokenStatus_() {
   const h = res.getAllHeaders();
   const raw = h['github-authentication-token-expiration'] || h['Github-Authentication-Token-Expiration'];
   if (!raw) return { ok: true, never: true };
-  const exp = new Date(String(raw).replace(' ', 'T').replace(' ', ''));
+  const m = String(raw).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})\s*(?:UTC|([+-])(\d{2}):?(\d{2}))?/);
+  if (!m) return { ok: true, never: true };
+  const off = m[8] ? (m[8] === '-' ? -1 : 1) * (Number(m[9]) * 60 + Number(m[10])) : 0;
+  const exp = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - off * 60000);
   const days = Math.ceil((exp.getTime() - Date.now()) / 864e5);
   return { ok: true, exp, days, raw: String(raw) };
 }
