@@ -15,6 +15,10 @@ on:
         default: "test"
         type: choice
         options: [demo, ping, test, auto, scheduled, remind, remind-scheduled]
+      text:
+        description: "ข้อความทดสอบ (ใช้กับ ping) เช่น 🐃"
+        required: false
+        default: ""
 
 jobs:
   summary:
@@ -42,6 +46,7 @@ jobs:
           PARTNER_NAME: ${{ vars.PARTNER_NAME || 'Namfon ☔' }}
           DAILY_GOAL: ${{ vars.DAILY_GOAL || '10' }}
           REMIND_STYLE: ${{ vars.REMIND_STYLE || 'mix' }}
+          PING_TEXT: ${{ github.event.inputs.text }}
           SEND_TO_ME: ${{ vars.SEND_TO_ME }}
           MODE: ${{ github.event.inputs.mode == 'scheduled' && 'auto' || github.event.inputs.mode == 'remind-scheduled' && 'remind' || github.event.inputs.mode || 'auto' }}
           ONCE_PER_DAY: ${{ (github.event_name == 'schedule' || github.event.inputs.mode == 'scheduled' || github.event.inputs.mode == 'remind-scheduled') && '1' || '' }}

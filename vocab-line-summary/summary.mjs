@@ -12,7 +12,7 @@ if (mode === "ping") {
   const r = await fetch("https://api.line.me/v2/bot/message/push", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` },
-    body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: "✅ ทดสอบ LINE สำเร็จ\nบอทสรุปคำศัพท์พร้อมใช้งานแล้ว" }] }),
+    body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: process.env.PING_TEXT || "✅ ทดสอบ LINE สำเร็จ\nบอทสรุปคำศัพท์พร้อมใช้งานแล้ว" }] }),
   });
   const b = await r.text();
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${b}`); process.exit(1); }
