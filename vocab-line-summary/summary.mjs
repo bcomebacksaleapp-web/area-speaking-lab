@@ -119,7 +119,19 @@ if (mode === "remind") {
     "No pain, no gain — แต่วันนี้แค่ 10 นาทีเอง 😄", "โค้ชรออยู่ อย่าเทนะ 💪", "ทำเสร็จแล้วพักได้เต็มที่ ✌️",
     "กล้ามไม่ขึ้นในวันเดียว แต่หายได้ในไม่กี่วัน — ไปลุย!", "Consistency > Intensity 🔁", "Let's go PP! 🚀",
   ];
-  const txt = [pk(HEAD), pk(STREAK), "", pk(SET), pk(PLAN), "", pk(CLOSE), "", "👉 กด “เมนูแอป” ด้านล่างเพื่อเริ่มเทรน", `📨 สรุปจะส่งหา ${process.env.PARTNER_NAME || "แฟน"} ราว 21:30 น.`].join("\n");
+  const coach = [pk(HEAD), pk(STREAK), "", pk(SET), pk(PLAN), "", pk(CLOSE), "", "👉 กด “เมนูแอป” ด้านล่างเพื่อเริ่มเทรน", `📨 สรุปจะส่งหา ${process.env.PARTNER_NAME || "แฟน"} ราว 21:30 น.`];
+  // สไตล์เดิม (เตือนเบาๆ) — เก็บไว้สลับ
+  const soft = [
+    pk(["⏰ ยังไม่ได้ฝึกวันนี้นะ PP", "🐷 PP~ วันนี้ยังไม่ได้ฝึกเลย", "📚 เตือนเบาๆ: วันนี้ยังไม่มีการฝึก", "⏰ อีกนิดเดียวก็หมดวันแล้ว"]),
+    prev > 1 ? `🔥 streak ${prev} วันจะหลุดถ้าไม่ฝึกวันนี้` : pk(["ทอยลูกเต๋าสัก 5 คำก็พอ 🎲", "ฝึก 5 นาทีก่อนนอนก็ได้ 👍", "เริ่มจากคำเดียวก่อนก็ได้ 🙂"]),
+    "", "👉 กด “เมนูแอป” ด้านล่างเพื่อเปิดแอปฝึก", `📨 สรุปจะส่งหา ${process.env.PARTNER_NAME || "แฟน"} ราว 21:30 น.`,
+  ];
+  // REMIND_STYLE: coach | soft | mix (ค่าเริ่มต้น mix = สลับวันเว้นวัน)
+  const style = (process.env.REMIND_STYLE || "mix").toLowerCase();
+  const dayNo = Math.floor(Date.parse(today + "T00:00:00Z") / 864e5);
+  const useCoach = style === "coach" || (style !== "soft" && dayNo % 2 === 0);
+  const txt = (useCoach ? coach : soft).join("\n");
+  console.log(`สไตล์เตือน: ${useCoach ? "coach" : "soft"} (${style})`);
   const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: txt }] }) });
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
   if (sentRef) await sentRef.set({ lastRemind: today }, { merge: true });

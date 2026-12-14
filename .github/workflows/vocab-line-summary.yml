@@ -41,6 +41,7 @@ jobs:
           LEARNER_NAME: ${{ vars.LEARNER_NAME || 'PP' }}
           PARTNER_NAME: ${{ vars.PARTNER_NAME || 'Namfon ☔' }}
           DAILY_GOAL: ${{ vars.DAILY_GOAL || '10' }}
+          REMIND_STYLE: ${{ vars.REMIND_STYLE || 'mix' }}
           SEND_TO_ME: ${{ vars.SEND_TO_ME }}
           MODE: ${{ github.event.inputs.mode == 'scheduled' && 'auto' || github.event.inputs.mode == 'remind-scheduled' && 'remind' || github.event.inputs.mode || 'auto' }}
           ONCE_PER_DAY: ${{ (github.event_name == 'schedule' || github.event.inputs.mode == 'scheduled' || github.event.inputs.mode == 'remind-scheduled') && '1' || '' }}
