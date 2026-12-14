@@ -21,7 +21,7 @@ if (mode === "ping") {
 }
 const demo = mode === "demo"; // ข้อความตัวอย่าง ไม่อ่าน Firebase ส่งให้ตัวเอง
 const need = demo ? ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID"]
-  : ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" || !process.env.LINE_PARTNER_USER_ID ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
+  : ["FIREBASE_SERVICE_ACCOUNT", "VOCAB_UID", "LINE_CHANNEL_ACCESS_TOKEN", mode === "test" || mode === "remind" || !process.env.LINE_PARTNER_USER_ID ? "LINE_USER_ID" : "LINE_PARTNER_USER_ID"];
 // ยังไม่มี userId แฟน → ส่งสรุปตามเวลาจริงให้ตัวเองไปก่อน
 const noPartner = mode === "auto" && !process.env.LINE_PARTNER_USER_ID;
 const miss = need.filter((k) => !process.env[k]);
@@ -69,9 +69,31 @@ const dateTh = new Date(Date.now() + 7 * 3600e3).toLocaleDateString("th-TH", { d
 
 // ---- กันส่งซ้ำ: รอบ schedule หลายรอบต่อวัน → ส่งเฉพาะรอบแรก ----
 const sentRef = db && uid ? db.doc(`users/${uid}/meta/lineSummary`) : null;
+// GitHub cron เลื่อนได้หลายชั่วโมง → รอบอัตโนมัติส่งสรุปเฉพาะช่วง 21:00–23:59 เวลาไทย, เตือนเฉพาะ 18:00–21:29
+const thH = new Date(Date.now() + 7 * 3600e3), hm = thH.getUTCHours() * 60 + thH.getUTCMinutes();
+if (process.env.ONCE_PER_DAY && mode === "auto" && hm < 21 * 60) { console.log(`ตอนนี้ ${Math.floor(hm / 60)}:${String(hm % 60).padStart(2, "0")} ยังไม่ถึงช่วงส่งสรุป — ข้าม`); process.exit(0); }
 if (mode === "auto" && sentRef && process.env.ONCE_PER_DAY) {
-  const last = (await sentRef.get()).data()?.lastSent;
-  if (last === today) { console.log(`วันนี้ (${today}) ส่งไปแล้ว — ข้าม`); process.exit(0); }
+  const d0 = (await sentRef.get()).data() || {};
+  const sentHour = d0.at ? new Date(new Date(d0.at).getTime() + 7 * 3600e3).getUTCHours() : 23;
+  if (d0.lastSent === today && sentHour >= 21) { console.log(`วันนี้ (${today}) ส่งไปแล้ว — ข้าม`); process.exit(0); }
+}
+
+// ---- เตือนตอนเย็น (mode=remind): ส่งหา PP คนเดียว เฉพาะวันที่ยังไม่ได้ฝึก ----
+if (mode === "remind") {
+  if (process.env.ONCE_PER_DAY && (hm < 18 * 60 || hm >= 21 * 60 + 30)) { console.log("นอกช่วงเตือน — ข้าม"); process.exit(0); }
+  if (practiced(today) || total > 0) { console.log("วันนี้ฝึกแล้ว — ไม่ต้องเตือน"); process.exit(0); }
+  if (sentRef) { const d = (await sentRef.get()).data(); if (process.env.ONCE_PER_DAY && d?.lastRemind === today) { console.log("เตือนไปแล้ววันนี้"); process.exit(0); } }
+  let prev = 0; for (let o = 1; practiced(bkk(-o)); o++) prev++;
+  let sd = [...today].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11);
+  const pk = (a) => { sd = (sd * 1664525 + 1013904223) >>> 0; return a[(sd >>> 8) % a.length]; };
+  const head = pk(["⏰ ยังไม่ได้ฝึกวันนี้นะ PP", "🐷 PP~ วันนี้ยังไม่ได้ฝึกเลย", "📚 เตือนเบาๆ: วันนี้ยังไม่มีการฝึก", "⏰ อีกนิดเดียวก็หมดวันแล้ว"]);
+  const body = prev > 1 ? `🔥 streak ${prev} วันจะหลุดถ้าไม่ฝึกวันนี้` : pk(["ทอยลูกเต๋าสัก 5 คำก็พอ 🎲", "ฝึก 5 นาทีก่อนนอนก็ได้ 👍", "เริ่มจากคำเดียวก่อนก็ได้ 🙂"]);
+  const txt = [head, body, "", "👉 กด “เมนูแอป” ด้านล่างเพื่อเปิดแอปฝึก", `📨 สรุปจะส่งหา ${process.env.PARTNER_NAME || "แฟน"} ราว 21:30 น.`].join("\n");
+  const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: txt }] }) });
+  if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
+  if (sentRef) await sentRef.set({ lastRemind: today }, { merge: true });
+  console.log("ส่งเตือนแล้ว:\n" + txt);
+  process.exit(0);
 }
 
 // ---- คลิปเสียงฝึกพูด AREA ----

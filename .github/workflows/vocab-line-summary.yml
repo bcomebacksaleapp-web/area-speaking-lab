@@ -14,7 +14,7 @@ on:
         description: "demo = ข้อความตัวอย่าง, ping = ทดสอบ LINE อย่างเดียว, test = ส่งสรุปให้ตัวเอง, auto = ส่งให้แฟนจริง, scheduled = ส่งจริงแต่ข้ามถ้าวันนี้ส่งแล้ว (ใช้กับตัวตั้งเวลา)"
         default: "test"
         type: choice
-        options: [demo, ping, test, auto, scheduled]
+        options: [demo, ping, test, auto, scheduled, remind, remind-scheduled]
 
 jobs:
   summary:
@@ -42,5 +42,5 @@ jobs:
           PARTNER_NAME: ${{ vars.PARTNER_NAME || 'Namfon ☔' }}
           DAILY_GOAL: ${{ vars.DAILY_GOAL || '10' }}
           SEND_TO_ME: ${{ vars.SEND_TO_ME }}
-          MODE: ${{ github.event.inputs.mode == 'scheduled' && 'auto' || github.event.inputs.mode || 'auto' }}
-          ONCE_PER_DAY: ${{ (github.event_name == 'schedule' || github.event.inputs.mode == 'scheduled') && '1' || '' }}
+          MODE: ${{ github.event.inputs.mode == 'scheduled' && 'auto' || github.event.inputs.mode == 'remind-scheduled' && 'remind' || github.event.inputs.mode || 'auto' }}
+          ONCE_PER_DAY: ${{ (github.event_name == 'schedule' || github.event.inputs.mode == 'scheduled' || github.event.inputs.mode == 'remind-scheduled') && '1' || '' }}
