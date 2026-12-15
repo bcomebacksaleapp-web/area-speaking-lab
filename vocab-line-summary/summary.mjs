@@ -163,11 +163,17 @@ let voice = null;
 if (fdb && uid) {
   try {
     const dir = tmp();
-    const got = demo ? { files: demoFiles(), sessions: 2 } : await fetchClips({ db: fdb, uid, today, dir });
+    let got = demo ? { files: demoFiles(), sessions: 2 } : await fetchClips({ db: fdb, uid, today, dir });
+    let clipDay = today;
+    if (!demo && !got.files.length) { // วันนี้ไม่มีคลิป → ใช้คลิปวันล่าสุดในรอบ 7 วัน
+      const recent = await fdb.collection(`users/${uid}/clips`).where("date", ">=", bkk(-7)).get();
+      const days = [...new Set(recent.docs.map((d) => d.data().date))].sort();
+      if (days.length) { clipDay = days[days.length - 1]; got = await fetchClips({ db: fdb, uid, today: clipDay, dir }); }
+    }
     const b = got.files.length ? bundle(got.files, dir) : null;
     if (b) {
       const url = await host({ admin, db: fdb, uid, file: b.file, today, site: hostSite });
-      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec };
+      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec, day: clipDay };
       console.log(`เสียง: ${b.clips} คลิป ${b.sec.toFixed(1)} วิ → ${url.replace(/[0-9a-f]{24}/, "…")}`);
     }
     if (!demo) { const n = await pruneCloud({ db: fdb, uid }); if (n) console.log(`ลบคลิปเก่าบน cloud ${n} คลิป`); }
@@ -231,11 +237,39 @@ const NONE_CTA = [
 ];
 const STREAK_MS = { 3: "🎉 ครบ 3 วันติดแล้ว!", 7: "🏅 ครบ 1 สัปดาห์ติดต่อกัน!", 14: "🏆 2 สัปดาห์ไม่หยุด!", 30: "👑 ครบ 30 วันติดต่อกัน!", 60: "💎 60 วันติด!", 100: "🌟 100 วันติด สุดยอด!" };
 
+// ---- คำที่จำได้สะสม แยกระดับ (users/{uid}/shared/vocab — ใช้ร่วมกันทุกแอป) ----
+const LV_TOTAL = {};
+for (const k in LV) LV_TOTAL[LV[k]] = (LV_TOTAL[LV[k]] || 0) + 1;
+let knownAll = [];
+try {
+  if (demo) knownAll = ["formwork", "rebar", "about", "above", "accept", "deliver", "measure", "achieve", "benefit", "estimate"];
+  else if (fdb && uid) { const kv = (await fdb.doc(`users/${uid}/shared/vocab`).get()).data()?.known || {}; knownAll = Object.entries(kv).filter(([, v]) => v && (v.v === true || v.v === 1)).map(([k]) => k); }
+} catch (e) { console.error("อ่านคำที่จำได้ไม่สำเร็จ: " + (e.message || e)); }
+const lvOfWord = (w) => LV[String(w).toLowerCase()] || "SITE";
+const byLv = {}; for (const w of knownAll) { const l = lvOfWord(w); byLv[l] = (byLv[l] || 0) + 1; }
+const newByLv = {}; for (const w of known) { const l = lvOfWord(w); newByLv[l] = (newByLv[l] || 0) + 1; }
+function knownBlock() {
+  if (!knownAll.length && !known.length) return [];
+  const out = ["", `🧠 คำที่จำได้สะสม ${knownAll.length.toLocaleString()} คำ`];
+  for (const l of ["A1", "A2", "B1", "B2"]) {
+    const n = byLv[l] || 0, tot = LV_TOTAL[l] || 0, add = newByLv[l] ? ` (+${newByLv[l]} วันนี้)` : "";
+    out.push(`• ${l}  ${n}/${tot}  ${"▰".repeat(Math.round((n / (tot || 1)) * 10))}${"▱".repeat(10 - Math.round((n / (tot || 1)) * 10))}${add}`);
+  }
+  if (byLv.SITE || newByLv.SITE) out.push(`• ศัพท์ก่อสร้าง  ${byLv.SITE || 0}${newByLv.SITE ? ` (+${newByLv.SITE} วันนี้)` : ""}`);
+  if (known.length) out.push(`✓ จำได้ใหม่วันนี้: ${known.slice(0, 12).join(", ")}${known.length > 12 ? " …" : ""}`);
+  return out;
+}
+const voiceLine = () => voice
+  ? ["", voice.day === today ? pick(["🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇", "🎧 กดฟังเสียงพูดวันนี้ด้านล่างได้เลย 👇", "🗣️ เสียงฝึกพูดวันนี้อยู่ข้อความถัดไป 👇"])
+      : `🎙️ วันนี้ยังไม่ได้ฝึกพูด — ฟังคลิปล่าสุด (${new Date(voice.day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" })}) ในข้อความถัดไป 👇`]
+  : ["", "🎙️ วันนี้ยังไม่มีคลิปฝึกพูด"];
+
 const lines = [fill(pick(HEAD)), dayTh];
 if (partner && mode !== "test") lines.splice(1, 0, fill(pick(GREET)));
-if (total === 0 && !voice) {
+if (total === 0 && !(voice && voice.day === today)) {
   let prev = 0; for (let o = 1; practiced(bkk(-o)); o++) prev++;
   lines.push("", pick(NONE) + (prev > 1 ? ` (เมื่อวานยังมี streak ${prev} วัน)` : ""), pick(NONE_CTA));
+  lines.push(...knownBlock(), ...voiceLine());
 } else {
   const qz = (s.q || 0) + (x.q || 0), qc = (s.qc || 0) + (x.qc || 0);
   const tier = !total ? "voice" : total >= goal * 1.5 ? "great" : total >= goal ? "goal" : "low";
@@ -247,7 +281,7 @@ if (total === 0 && !voice) {
   const stats = [
     known.length ? `จำได้ใหม่ ${known.length}` : "",
     qz ? `ข้อสอบ ${qc}/${qz} (${Math.round((qc / qz) * 100)}%)` : "",
-    voice ? `ฝึกพูด ${mmss(voice.sec)} นาที` : "",
+    voice && voice.day === today ? `ฝึกพูด ${mmss(voice.sec)} นาที` : "",
   ].filter(Boolean);
   if (stats.length) lines.push(stats.join(" · "));
   if (count(s)) lines.push("", `🏗️ ศัพท์ก่อสร้าง (${count(s)})`, ...block(words(s)));
@@ -256,7 +290,7 @@ if (total === 0 && !voice) {
     const lvTxt = lv.length ? ` · ${lv.length > 1 ? `${lv[0]}–${lv[lv.length - 1]}` : lv[0]}` : "";
     lines.push("", `📘 Oxford 3000 (${count(x)})${lvTxt}${x.dice ? ` · ทอย 🎲 ${x.dice}` : ""}`, ...block(words(x)));
   }
-  if (voice) lines.push("", pick(["🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇", "🎧 กดฟังเสียงพูดวันนี้ด้านล่างได้เลย 👇", "🗣️ เสียงฝึกพูดวันนี้อยู่ข้อความถัดไป 👇"]));
+  lines.push(...knownBlock(), ...voiceLine());
   const all = [...words(s), ...words(x)];
   const w = (known[0] || all[Math.floor(all.length / 2)] || "").toString();
   const cheer = pick(CHEER);
