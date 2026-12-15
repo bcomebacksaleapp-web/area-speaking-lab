@@ -38,7 +38,7 @@ jobs:
       - run: node summary.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          VOCAB_UID: ${{ secrets.VOCAB_UID }}
+          VOCAB_UID: RWERlS23eedrz84UDVHWkaVL1vx2  # uid จริง (ตัว l เล็ก) — ไม่ใช่ความลับ
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
           LINE_PARTNER_USER_ID: ${{ secrets.LINE_PARTNER_USER_ID }}
