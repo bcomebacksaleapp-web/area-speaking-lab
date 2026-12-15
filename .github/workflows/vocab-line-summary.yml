@@ -14,7 +14,7 @@ on:
         description: "demo = ข้อความตัวอย่าง, ping = ทดสอบ LINE อย่างเดียว, test = ส่งสรุปให้ตัวเอง, auto = ส่งให้แฟนจริง, scheduled = ส่งจริงแต่ข้ามถ้าวันนี้ส่งแล้ว (ใช้กับตัวตั้งเวลา)"
         default: "test"
         type: choice
-        options: [demo, ping, ping-partner, test, auto, scheduled, remind, remind-scheduled]
+        options: [demo, ping, ping-partner, ping-all, test, auto, scheduled, remind, remind-scheduled]
       text:
         description: "ข้อความทดสอบ (ใช้กับ ping) เช่น 🐃"
         required: false

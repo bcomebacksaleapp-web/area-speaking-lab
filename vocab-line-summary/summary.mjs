@@ -5,14 +5,16 @@ import admin from "firebase-admin";
 import { bundle, host, fetchClips, pruneCloud, demoFiles, tmp } from "./audio.mjs";
 
 const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
-if (mode === "ping" || mode === "ping-partner") {
+if (mode === "ping" || mode === "ping-partner" || mode === "ping-all") {
   // ทดสอบ LINE อย่างเดียว ไม่อ่าน Firebase
   const miss0 = ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID"].filter((k) => !process.env[k]);
   if (miss0.length) { console.error("ขาด Secrets: " + miss0.join(", ")); process.exit(1); }
-  const r = await fetch("https://api.line.me/v2/bot/message/push", {
+  const pingTo = mode === "ping-all" ? [process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean)
+    : [mode === "ping-partner" && process.env.LINE_PARTNER_USER_ID ? process.env.LINE_PARTNER_USER_ID : process.env.LINE_USER_ID];
+  const r = await fetch(`https://api.line.me/v2/bot/message/${pingTo.length > 1 ? "multicast" : "push"}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` },
-    body: JSON.stringify({ to: mode === "ping-partner" && process.env.LINE_PARTNER_USER_ID ? process.env.LINE_PARTNER_USER_ID : process.env.LINE_USER_ID, messages: [{ type: "text", text: process.env.PING_TEXT || "✅ ทดสอบ LINE สำเร็จ\nบอทสรุปคำศัพท์พร้อมใช้งานแล้ว" }] }),
+    body: JSON.stringify({ to: pingTo.length > 1 ? pingTo : pingTo[0], messages: [{ type: "text", text: process.env.PING_TEXT || "✅ ทดสอบ LINE สำเร็จ\nบอทสรุปคำศัพท์พร้อมใช้งานแล้ว" }] }),
   });
   const b = await r.text();
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${b}`); process.exit(1); }
@@ -132,7 +134,8 @@ if (mode === "remind") {
   const useCoach = style === "coach" || (style !== "soft" && dayNo % 2 === 0);
   const txt = (useCoach ? coach : soft).join("\n");
   console.log(`สไตล์เตือน: ${useCoach ? "coach" : "soft"} (${style})`);
-  const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: process.env.LINE_USER_ID, messages: [{ type: "text", text: txt }] }) });
+  const rTo = [process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean);
+  const r = await fetch(`https://api.line.me/v2/bot/message/${rTo.length > 1 ? "multicast" : "push"}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: rTo.length > 1 ? rTo : rTo[0], messages: [{ type: "text", text: txt }] }) });
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
   if (sentRef) await sentRef.set({ lastRemind: today }, { merge: true });
   console.log("ส่งเตือนแล้ว:\n" + txt);

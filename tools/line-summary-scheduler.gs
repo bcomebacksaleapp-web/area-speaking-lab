@@ -125,10 +125,10 @@ function tokenCheck() {
   const d = Utilities.formatDate(st.exp, 'Asia/Bangkok', 'd MMM yyyy');
   const urgent = st.days <= 7 ? '🚨' : st.days <= 30 ? '⚠️' : '🔑';
   const text = `${urgent} token ระบบสรุป LINE จะหมดอายุในอีก ${st.days} วัน (${d})\n` +
-    `ถ้าหมดแล้ว Namfon จะไม่ได้รับรายงาน และ PP จะไม่ได้รับข้อความเตือน\n\n` +
+    `ถ้าหมดแล้วจะหยุดส่งรายงานและข้อความเตือนทั้งหมด (PP เป็นคนต่ออายุ)\n\n` +
     `วิธีต่ออายุ (2 นาที):\n1) ${TOKEN_PAGE} → AREA send LINE → Regenerate token → คัดลอก\n` +
     `2) Apps Script "Area Lab - LINE summary scheduler" → ⚙️ → Script Properties → GH_TOKEN → วางค่าใหม่ → บันทึก`;
-  dispatch_('ping', text);
+  dispatch_('ping-all', text);
   props.setProperty(key, JSON.stringify(done.concat(due)));
 }
 
