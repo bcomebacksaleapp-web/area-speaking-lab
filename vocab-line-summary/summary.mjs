@@ -4,6 +4,20 @@
 import admin from "firebase-admin";
 import { bundle, host, fetchClips, pruneCloud, demoFiles, tmp } from "./audio.mjs";
 
+
+// ---- บันทึกประวัติการส่งทุกครั้ง: users/{uid}/lineLog (ทุกโหมด รวม ping/test/demo) ----
+async function logSend(kind, to, text, extra = {}) {
+  try {
+    if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.VOCAB_UID) return;
+    if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+    const who = (Array.isArray(to) ? to : [to]).map((id) => (id === process.env.LINE_PARTNER_USER_ID ? "partner" : id === process.env.LINE_USER_ID ? "me" : "other"));
+    await admin.firestore().collection(`users/${process.env.VOCAB_UID}/lineLog`).add({
+      at: new Date().toISOString(), date: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10),
+      mode: kind, to: who, event: process.env.GITHUB_EVENT_NAME || "", preview: String(text || "").slice(0, 300), ...extra,
+    });
+    console.log(`บันทึกประวัติแล้ว (${kind} → ${who.join(", ")})`);
+  } catch (e) { console.error("บันทึกประวัติไม่สำเร็จ: " + (e.message || e)); }
+}
 const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
 if (mode === "ping" || mode === "ping-partner" || mode === "ping-all") {
   // ทดสอบ LINE อย่างเดียว ไม่อ่าน Firebase
@@ -19,6 +33,7 @@ if (mode === "ping" || mode === "ping-partner" || mode === "ping-all") {
   const b = await r.text();
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${b}`); process.exit(1); }
   console.log("ping ส่งสำเร็จ");
+  await logSend(mode, pingTo, process.env.PING_TEXT || "✅ ทดสอบ LINE สำเร็จ");
   process.exit(0);
 }
 const demo = mode === "demo"; // ข้อความตัวอย่าง ไม่อ่าน Firebase ส่งให้ตัวเอง
@@ -139,6 +154,7 @@ if (mode === "remind") {
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
   if (sentRef) await sentRef.set({ lastRemind: today }, { merge: true });
   console.log("ส่งเตือนแล้ว:\n" + txt);
+  await logSend("remind", rTo, txt, { style: useCoach ? "coach" : "soft" });
   process.exit(0);
 }
 
@@ -262,4 +278,5 @@ const res = await fetch(url, {
 const body = await res.text();
 if (!res.ok) { console.error(`LINE ส่งไม่สำเร็จ ${res.status}: ${body}`); process.exit(1); }
 console.log(`ส่ง LINE แล้ว → ${targets.length} คน`);
+await logSend(demo ? "demo" : mode, targets, text, { words: total, voice: !!voice });
 if (mode === "auto" && sentRef) await sentRef.set({ lastSent: today, at: new Date().toISOString(), event: process.env.GITHUB_EVENT_NAME || "" }, { merge: true });
