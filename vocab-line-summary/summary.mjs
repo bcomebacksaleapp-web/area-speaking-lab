@@ -152,7 +152,7 @@ if (mode === "remind") {
   const rTo = [process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean);
   const r = await fetch(`https://api.line.me/v2/bot/message/${rTo.length > 1 ? "multicast" : "push"}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: rTo.length > 1 ? rTo : rTo[0], messages: [{ type: "text", text: txt }] }) });
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
-  if (sentRef) await sentRef.set({ lastRemind: today }, { merge: true });
+  if (sentRef && process.env.ONCE_PER_DAY) await sentRef.set({ lastRemind: today }, { merge: true }); // เทสเองไม่นับ
   console.log("ส่งเตือนแล้ว:\n" + txt);
   await logSend("remind", rTo, txt, { style: useCoach ? "coach" : "soft" });
   process.exit(0);
