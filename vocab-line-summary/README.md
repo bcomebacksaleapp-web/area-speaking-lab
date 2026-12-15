@@ -37,3 +37,67 @@ accept, abroad
 
 ## ความเป็นส่วนตัว
 ข้อความมีแค่จำนวนและรายชื่อคำศัพท์ที่ฝึก ไม่มีเสียงที่อัดหรือข้อมูลอื่น แฟนเลิกรับได้เองโดยบล็อก OA
+
+## ⚙️ คู่มือการปรับแต่ง
+
+### 1) ตัวแปร (ไม่ใช่ความลับ) — GitHub → Settings → Secrets and variables → Actions → แท็บ **Variables** → New variable
+ไม่ตั้ง = ใช้ค่าเริ่มต้น · แก้แล้วมีผลรอบถัดไปทันที ไม่ต้องแก้โค้ด
+
+| Variable | ค่าเริ่มต้น | ใช้ทำอะไร | ตัวอย่าง |
+|---|---|---|---|
+| `SEND_TO_ME` | `1` | รายงาน 21:30 ส่งสำเนาให้ PP ด้วยไหม | `0` = ส่งหา Namfon คนเดียว · `1` = ส่งทั้งสองคน |
+| `LEARNER_NAME` | `PP` | ชื่อคนฝึกในหัวข้อรายงาน/ข้อความเตือน | `PP`, `ว่านไม้` |
+| `PARTNER_NAME` | `Namfon ☔` | ชื่อในบรรทัดทัก (🐷 ถึง …) | `น้ำฝน ☔` |
+| `DAILY_GOAL` | `10` | เป้าคำต่อวัน (ใช้ ✅/📈 และแผนในข้อความโค้ช) | `5`, `15` |
+| `REMIND_STYLE` | `mix` | สไตล์ข้อความเตือน 20:00 | `mix` สลับวันเว้นวัน · `coach` โค้ชทุกวัน · `soft` เตือนเบาๆ ทุกวัน |
+
+### 2) Secrets (ความลับ — แก้ที่แท็บ **Secrets**)
+| Secret | ใช้ทำอะไร |
+|---|---|
+| `LINE_CHANNEL_ACCESS_TOKEN` | token บอท Area Lab (LINE Developers → Messaging API → Reissue) |
+| `LINE_USER_ID` | userId ของ PP |
+| `LINE_PARTNER_USER_ID` | userId ของ Namfon (ได้จาก webhook ตอนเธอทักบอท — ดูหัวข้อ 6) |
+| `FIREBASE_SERVICE_ACCOUNT` | กุญแจอ่าน Firestore (Firebase → Service accounts → Generate new private key) |
+| `VOCAB_UID` | uid ผู้ใช้ใน Firebase (คัดลอกจากปุ่มในแอป SITE VOCAB) |
+
+### 3) เวลาส่ง — Apps Script "Area Lab - LINE summary scheduler"
+แก้ค่าบนสุดของโค้ด แล้ว **Run → setup** 1 ครั้งเพื่อสร้างตัวตั้งเวลาใหม่
+```js
+const HOUR = 21, MINUTE = 30;              // รายงาน
+const REMIND_HOUR = 20, REMIND_MINUTE = 0; // เตือนฝึก
+const TOKEN_ALERT_DAYS = [90, 60, 30, 14, 7, 3, 1]; // เตือนก่อน token หมด (เช็คทุกวัน ~09:00)
+```
+- Google รันได้คลาดเคลื่อน ±15 นาที
+- ช่วงที่ระบบยอมส่ง (กันส่งผิดเวลาถ้า GitHub เลื่อน): รายงาน 21:00–23:59 · เตือน 18:00–21:29 → ถ้าย้ายเวลานอกช่วงนี้ ต้องแก้ `summary.mjs` ด้วย
+- GitHub cron (21:52 / 22:23 / 23:07) เป็นตัวสำรอง — ส่งแล้ววันนั้นจะข้ามเอง
+
+### 4) ใครได้ข้อความอะไร
+| ข้อความ | Namfon | PP | ปรับได้ที่ |
+|---|---|---|---|
+| 📊 รายงาน ~21:30 | ✅ | ✅ | `SEND_TO_ME` |
+| ⏰ เตือนฝึก ~20:00 (เฉพาะวันที่ยังไม่ฝึก) | ✅ | ✅ | `summary.mjs` (โหมด remind) |
+| 🔑 เตือน token ใกล้หมด | ✅ | ✅ | Apps Script `tokenCheck` |
+
+### 5) ส่งเอง / ทดสอบ — GitHub → Actions → Vocab - LINE daily summary → Run workflow
+| mode | ส่งอะไร | ถึงใคร | บันทึกว่าส่งแล้ว? |
+|---|---|---|---|
+| `auto` | รายงานจริงของวันนี้ | ตาม `SEND_TO_ME` | ✅ |
+| `scheduled` | เหมือน auto แต่ข้ามถ้าวันนี้ส่งแล้ว (ใช้กับตัวตั้งเวลา) | ตาม `SEND_TO_ME` | ✅ |
+| `test` | รายงานจริง หัว 🧪 | PP | ❌ |
+| `demo` | ข้อมูลสมมติ + เสียงตัวอย่าง | PP | ❌ |
+| `remind` | ข้อความเตือน (ถ้ายังไม่ฝึก) | ทั้งสองคน | ✅ (เตือนวันละครั้ง) |
+| `ping` | ข้อความในช่อง “ข้อความทดสอบ” | PP | ❌ |
+| `ping-partner` | ข้อความในช่อง “ข้อความทดสอบ” | Namfon | ❌ |
+| `ping-all` | ข้อความในช่อง “ข้อความทดสอบ” | ทั้งสองคน | ❌ |
+
+ในแอป AREA → ตั้งค่า → 📨 ส่งสรุป LINE ตอนนี้ ก็กดส่งได้ (ต้องวาง token ในเครื่องนั้นครั้งแรก)
+
+### 6) เปลี่ยนคนรับ (เช่น เปลี่ยน LINE / เพิ่มคน)
+1. Apps Script → Deploy → จัดการการทำให้ใช้งานได้ → คัดลอก URL `/exec` → LINE Developers → Webhook URL → วาง → เปิด **Use webhook**
+2. ให้คนนั้นทักบอท 1 ข้อความ → Apps Script → Run **showLineUsers** → ได้ `U…`
+3. ใส่ใน Secret `LINE_PARTNER_USER_ID` → **ปิด Use webhook** → Run **clearLineUsers**
+
+### 7) ต่ออายุ token (ทุกปี — ระบบเตือนล่วงหน้าตั้งแต่ 90 วัน)
+1. https://github.com/settings/personal-access-tokens → AREA send LINE → **Regenerate token** → คัดลอก
+2. Apps Script → ⚙️ → Script Properties → `GH_TOKEN` → วางค่าใหม่ → บันทึก
+3. (ถ้าใช้ปุ่มในแอป AREA) วาง token ใหม่ในแอปด้วย
