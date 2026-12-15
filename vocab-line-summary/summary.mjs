@@ -250,12 +250,12 @@ const byLv = {}; for (const w of knownAll) { const l = lvOfWord(w); byLv[l] = (b
 const newByLv = {}; for (const w of known) { const l = lvOfWord(w); newByLv[l] = (newByLv[l] || 0) + 1; }
 function knownBlock() {
   if (!knownAll.length && !known.length) return [];
-  const out = ["", `🧠 คำที่จำได้สะสม ${knownAll.length.toLocaleString()} คำ`];
+  const out = ["", `🧠 คำที่จำได้สะสม ${knownAll.length.toLocaleString()} คำ (แยกตามระดับ)`];
   for (const l of ["A1", "A2", "B1", "B2"]) {
-    const n = byLv[l] || 0, tot = LV_TOTAL[l] || 0, add = newByLv[l] ? ` (+${newByLv[l]} วันนี้)` : "";
-    out.push(`• ${l}  ${n}/${tot}  ${"▰".repeat(Math.round((n / (tot || 1)) * 10))}${"▱".repeat(10 - Math.round((n / (tot || 1)) * 10))}${add}`);
+    const n = byLv[l] || 0, add = newByLv[l] ? ` (วันนี้ +${newByLv[l]})` : "";
+    if (n || add) out.push(`• ${l}: ${n} คำ${add}`);
   }
-  if (byLv.SITE || newByLv.SITE) out.push(`• ศัพท์ก่อสร้าง  ${byLv.SITE || 0}${newByLv.SITE ? ` (+${newByLv.SITE} วันนี้)` : ""}`);
+  if (byLv.SITE || newByLv.SITE) out.push(`• ศัพท์ก่อสร้าง: ${byLv.SITE || 0} คำ${newByLv.SITE ? ` (วันนี้ +${newByLv.SITE})` : ""}`);
   if (known.length) out.push(`✓ จำได้ใหม่วันนี้: ${known.slice(0, 12).join(", ")}${known.length > 12 ? " …" : ""}`);
   return out;
 }
