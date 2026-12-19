@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // สรุปการฝึกศัพท์ "วันนี้" (เวลาไทย) ส่ง LINE ให้แฟน (และตัวเองถ้าใส่ LINE_USER_ID)
 // อ่านจาก Firestore: users/{uid}/vocabDays (SITE VOCAB), users/{uid}/oxDays (Oxford 3000 Dice)
 // รันโดย GitHub Actions ทุกวัน ~21:30 น. ค่าลับทั้งหมดอยู่ใน GitHub Secrets ไม่อยู่ในโค้ด
@@ -158,6 +159,19 @@ if (mode === "remind") {
   process.exit(0);
 }
 
+
+// ---- รายการคำของแต่ละแอป (index เดียวกับที่ใช้เก็บเสียงอัดรายคำ vocabRec/oxRec) ----
+function appWords(path) {
+  try {
+    const html = readFileSync(new URL(path, import.meta.url), "utf8");
+    const lit = (name) => { const a = html.indexOf(`const ${name}=`); if (a < 0) return null; const b = html.indexOf("};", a); return new Function(`return ${html.slice(a + name.length + 7, b + 1)}`)(); };
+    const RAW = lit("RAW"), AW = lit("AREA_WORDS") || { c: [], r: [] }, W = [];
+    for (const c in RAW) for (const l of RAW[c].trim().split("\n")) { const q = l.split("|"); W.push({ e: q[0], t: q[1], s: q.slice(5, 8).map((x) => x.split("~")[0]) }); }
+    for (const [, e, t, , ex] of AW.r) W.push({ e, t, s: [ex] });
+    return W;
+  } catch (e) { console.error(`อ่านรายการคำ ${path} ไม่ได้: ${e.message}`); return []; }
+}
+const STAGE_TH = { answer: "คำตอบ", reason: "เหตุผล", example: "ตัวอย่าง", action: "สิ่งที่จะทำ", situation: "สถานการณ์", complication: "ปัญหา", question: "คำถาม", finalAnswer: "สรุปคำตอบ", solution: "ทางแก้" };
 // ---- คลิปเสียงฝึกพูด AREA ----
 let voice = null;
 if (fdb && uid) {
@@ -180,13 +194,21 @@ if (fdb && uid) {
         }
       }
       areaN = got.files.length; wordN = wr.length;
-      got = { ...got, files: [...got.files, ...wr.map((r) => r.file)] };
+      const WL = { site: appWords("../site-vocab/index.html"), ox: appWords("../oxford3000/index.html") };
+      got = { ...got, files: [...got.files, ...wr.map((r) => ({ file: r.file, word: WL[r.app][r.idx], app: r.app }))] };
       console.log(`เสียง ${clipDay}: AREA ${areaN} คลิป · อัดรายคำ ${wordN} คำ`);
     }
-    const b = got.files.length ? bundle(got.files, dir) : null;
+    const items = got.files.map((it) => {
+      if (typeof it === "string") return it;
+      if (it.area) return { file: it.file, label: `🗣️ AREA · ${STAGE_TH[it.area.stage] || it.area.stage}${it.area.question ? `\n   โจทย์: ${it.area.question.slice(0, 90)}` : ""}` };
+      const w = it.word;
+      if (!w) return { file: it.file, label: "🔤 (คำศัพท์)" };
+      return { file: it.file, label: `${it.app === "site" ? "🏗️" : "📘"} ${w.e} – ${String(w.t).replace(/\s*\(.*?\)\s*/g, " ").trim()}${w.s?.length ? "\n" + w.s.filter(Boolean).map((x) => `   • ${x}`).join("\n") : ""}` };
+    });
+    const b = items.length ? bundle(items, dir) : null;
     if (b) {
       const url = await host({ admin, db: fdb, uid, file: b.file, today, site: hostSite });
-      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec, day: clipDay, areaN, wordN };
+      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec, day: clipDay, areaN, wordN, parts: b.parts };
       console.log(`เสียง: ${b.clips} คลิป ${b.sec.toFixed(1)} วิ → ${url.replace(/[0-9a-f]{24}/, "…")}`);
     }
     if (!demo) { const n = await pruneCloud({ db: fdb, uid }); if (n) console.log(`ลบคลิปเก่าบน cloud ${n} คลิป`); }
@@ -319,6 +341,7 @@ const res = await fetch(url, {
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
   body: JSON.stringify({ to: targets.length > 1 ? targets : targets[0], messages: [
     { type: "text", text: demo ? "🎬 ตัวอย่าง (ข้อมูลสมมติ)\n" + text : mode === "test" ? "🧪 ทดสอบ (ส่งถึงคุณคนเดียว)\n" + text : text },
+    ...(voice && voice.parts?.some((x) => x.label) ? [{ type: "text", text: (`🎧 ในคลิปเสียง (${mmss(voice.sec)})${voice.day !== today ? ` · คลิปวันที่ ${voice.day}` : ""}\n` + voice.parts.map((x, i) => `${i + 1}. [${mmss(x.start)}] ${x.label}`).join("\n")).slice(0, 4900) }] : []),
     ...(voice ? [{ type: "audio", originalContentUrl: voice.url, duration: voice.durationMs }] : []),
   ] }),
 });

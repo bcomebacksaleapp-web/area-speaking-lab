@@ -16,11 +16,12 @@ const dur = (f) => parseFloat(run("ffprobe", ["-v", "error", "-show_entries", "f
 
 /** clips: [{file}] in play order → path of the bundled m4a (or null) */
 export function bundle(files, dir) {
-  // normalise each clip to 16 kHz mono wav, measure, keep newest that fit in MAX_SEC
+  // files: [path | {file, label}] — normalise each clip to 16 kHz mono wav, measure, keep newest that fit in MAX_SEC
   const wavs = [];
-  files.forEach((f, i) => {
+  files.forEach((it, i) => {
+    const f = typeof it === "string" ? it : it.file, label = typeof it === "string" ? "" : it.label || "";
     const w = join(dir, `c${i}.wav`);
-    try { run("ffmpeg", ["-y", "-v", "error", "-i", f, "-ac", "1", "-ar", "16000", "-af", "loudnorm=I=-18:TP=-2", w]); wavs.push({ w, s: dur(w) }); }
+    try { run("ffmpeg", ["-y", "-v", "error", "-i", f, "-ac", "1", "-ar", "16000", "-af", "loudnorm=I=-18:TP=-2", w]); wavs.push({ w, s: dur(w), label }); }
     catch (e) { console.error(`ข้ามคลิปที่แปลงไม่ได้: ${f}`); }
   });
   const keep = []; let tot = 0;
@@ -34,7 +35,10 @@ export function bundle(files, dir) {
   writeFileSync(list, keep.flatMap((c, i) => [...(i ? [gap, beep, gap] : [beep, gap]), c.w]).map((p) => `file '${p}'`).join("\n"));
   const out = join(dir, "day.m4a");
   run("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-t", String(MAX_SEC + 30), "-c:a", "aac", "-b:a", "48k", "-ac", "1", "-ar", "24000", "-movflags", "+faststart", out]);
-  return { file: out, clips: keep.length, sec: dur(out) };
+  // start time of each kept clip inside the bundle (beep 0.25 s + gap 0.4 s before the first, gap+beep+gap between)
+  const gs = dur(gap), bs = dur(beep); let t = bs + gs;
+  const parts = keep.map((c, i) => { if (i) t += gs + bs + gs; const r = { label: c.label, start: t, sec: c.s }; t += c.s; return r; });
+  return { file: out, clips: keep.length, sec: dur(out), parts };
 }
 
 async function token(admin) {
@@ -103,7 +107,7 @@ export async function fetchClips({ db, uid, today, dir }) {
     const ext = /webm/.test(c.mime) ? "webm" : /ogg/.test(c.mime) ? "ogg" : "m4a";
     const f = join(dir, `${c.id}.${ext}`);
     writeFileSync(f, Buffer.concat(parts));
-    files.push(f);
+    files.push({ file: f, area: { stage: c.stage, question: c.question || "" } });
   }
   return { files, sessions: new Set(clips.map((c) => c.sessionId)).size };
 }
