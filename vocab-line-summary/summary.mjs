@@ -2,7 +2,7 @@
 // อ่านจาก Firestore: users/{uid}/vocabDays (SITE VOCAB), users/{uid}/oxDays (Oxford 3000 Dice)
 // รันโดย GitHub Actions ทุกวัน ~21:30 น. ค่าลับทั้งหมดอยู่ใน GitHub Secrets ไม่อยู่ในโค้ด
 import admin from "firebase-admin";
-import { bundle, host, fetchClips, pruneCloud, demoFiles, tmp } from "./audio.mjs";
+import { bundle, host, fetchClips, fetchWordRecs, pruneCloud, demoFiles, tmp } from "./audio.mjs";
 
 
 // ---- บันทึกประวัติการส่งทุกครั้ง: users/{uid}/lineLog (ทุกโหมด รวม ping/test/demo) ----
@@ -164,16 +164,29 @@ if (fdb && uid) {
   try {
     const dir = tmp();
     let got = demo ? { files: demoFiles(), sessions: 2 } : await fetchClips({ db: fdb, uid, today, dir });
-    let clipDay = today;
-    if (!demo && !got.files.length) { // วันนี้ไม่มีคลิป → ใช้คลิปวันล่าสุดในรอบ 7 วัน
-      const recent = await fdb.collection(`users/${uid}/clips`).where("date", ">=", bkk(-7)).get();
-      const days = [...new Set(recent.docs.map((d) => d.data().date))].sort();
-      if (days.length) { clipDay = days[days.length - 1]; got = await fetchClips({ db: fdb, uid, today: clipDay, dir }); }
+    let clipDay = today, areaN = got.files.length, wordN = 0;
+    if (!demo) {
+      // เสียงอัดรายคำจาก SITE VOCAB / Oxford 3000 (ปุ่ม 🎤 อัดใหม่ ในบทเรียน)
+      let recs = [];
+      try { recs = await fetchWordRecs({ db: fdb, uid, dir }); } catch (e) { console.error("อ่านเสียงรายคำไม่สำเร็จ: " + (e.message || e)); }
+      let wr = recs.filter((r) => r.day === today);
+      if (!got.files.length && !wr.length) { // วันนี้ไม่มีเสียงเลย → ใช้วันล่าสุดในรอบ 7 วัน
+        const recent = await fdb.collection(`users/${uid}/clips`).where("date", ">=", bkk(-7)).get();
+        const days = [...new Set([...recent.docs.map((d) => d.data().date), ...recs.map((r) => r.day)])].sort();
+        if (days.length) {
+          clipDay = days[days.length - 1];
+          got = await fetchClips({ db: fdb, uid, today: clipDay, dir });
+          wr = recs.filter((r) => r.day === clipDay);
+        }
+      }
+      areaN = got.files.length; wordN = wr.length;
+      got = { ...got, files: [...got.files, ...wr.map((r) => r.file)] };
+      console.log(`เสียง ${clipDay}: AREA ${areaN} คลิป · อัดรายคำ ${wordN} คำ`);
     }
     const b = got.files.length ? bundle(got.files, dir) : null;
     if (b) {
       const url = await host({ admin, db: fdb, uid, file: b.file, today, site: hostSite });
-      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec, day: clipDay };
+      voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec, day: clipDay, areaN, wordN };
       console.log(`เสียง: ${b.clips} คลิป ${b.sec.toFixed(1)} วิ → ${url.replace(/[0-9a-f]{24}/, "…")}`);
     }
     if (!demo) { const n = await pruneCloud({ db: fdb, uid }); if (n) console.log(`ลบคลิปเก่าบน cloud ${n} คลิป`); }
@@ -260,8 +273,8 @@ function knownBlock() {
   return out;
 }
 const voiceLine = () => voice
-  ? ["", voice.day === today ? pick(["🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇", "🎧 กดฟังเสียงพูดวันนี้ด้านล่างได้เลย 👇", "🗣️ เสียงฝึกพูดวันนี้อยู่ข้อความถัดไป 👇"])
-      : `🎙️ วันนี้ยังไม่ได้ฝึกพูด — ฟังคลิปล่าสุด (${new Date(voice.day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" })}) ในข้อความถัดไป 👇`]
+  ? ["", (voice.areaN || voice.wordN ? `🔊 เสียงฝึก: ${[voice.areaN ? `AREA ${voice.areaN} คลิป` : "", voice.wordN ? `ออกเสียงคำศัพท์ ${voice.wordN} คำ` : ""].filter(Boolean).join(" · ")}\n` : "") + (voice.day === today ? pick(["🎙️ ฟังเสียงฝึกพูดวันนี้ในข้อความถัดไป 👇", "🎧 กดฟังเสียงพูดวันนี้ด้านล่างได้เลย 👇", "🗣️ เสียงฝึกพูดวันนี้อยู่ข้อความถัดไป 👇"])
+      : `🎙️ วันนี้ยังไม่ได้ฝึกพูด — ฟังคลิปล่าสุด (${new Date(voice.day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" })}) ในข้อความถัดไป 👇`)]
   : ["", "🎙️ วันนี้ยังไม่มีคลิปฝึกพูด"];
 
 const lines = [fill(pick(HEAD)), dayTh];

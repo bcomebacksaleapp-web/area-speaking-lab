@@ -133,3 +133,22 @@ export function demoFiles() {
 }
 
 export const tmp = () => mkdtempSync(join(tmpdir(), "line-audio-"));
+
+/** word recordings from SITE VOCAB (vocabRec) and Oxford 3000 (oxRec): one doc per word, {audio: dataURL, updatedAt: ms} */
+const dayOf = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10); // Asia/Bangkok
+export async function fetchWordRecs({ db, uid, dir, sinceDays = 7 }) {
+  const since = Date.now() - sinceDays * 86400e3;
+  const out = [];
+  for (const [col, app] of [["vocabRec", "site"], ["oxRec", "ox"]]) {
+    const snap = await db.collection(`users/${uid}/${col}`).where("updatedAt", ">=", since).get();
+    for (const d of snap.docs) {
+      const x = d.data(), m = /^data:([^;,]*)[^,]*,(.*)$/s.exec(x.audio || "");
+      if (!m) continue;
+      const ext = /webm/.test(m[1]) ? "webm" : /ogg/.test(m[1]) ? "ogg" : /wav/.test(m[1]) ? "wav" : /mpeg|mp3/.test(m[1]) ? "mp3" : "m4a";
+      const f = join(dir, `${col}_${d.id}.${ext}`);
+      writeFileSync(f, Buffer.from(m[2], "base64"));
+      out.push({ file: f, app, idx: +d.id, at: x.updatedAt, day: dayOf(x.updatedAt) });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
