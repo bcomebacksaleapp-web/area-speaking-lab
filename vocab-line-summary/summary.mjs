@@ -373,7 +373,8 @@ const APP = "https://bcomebacksaleapp-web.github.io/area-speaking-lab/";
 // ไม่ซ้ำ: คำที่เคยออกในโจทย์ประจำวันจะพัก XW_COOLDOWN วัน (เก็บประวัติที่ users/{uid}/meta/crossword)
 // ลำดับ: คำที่เพิ่งจำได้วันนี้ (ที่ยังไม่เคยออก) → คำอื่นที่ยังไม่เคยออก/พักครบแล้ว (สุ่ม) → ถ้าไม่พอ ใช้คำที่ออกนานที่สุดก่อน
 const XW_COOLDOWN = Number(process.env.XW_COOLDOWN || 30);
-const inOx = (w) => xwUsable(w) && LV[String(w).toLowerCase()];
+let SITEW = {}; try { SITEW = JSON.parse(rf(new URL("../crossword/site.json", import.meta.url), "utf8")); } catch { /* ไม่มีไฟล์ก็ใช้แค่ Oxford */ }
+const inOx = (w) => xwUsable(w) && (LV[String(w).toLowerCase()] || SITEW[String(w).toUpperCase()]); // Oxford 3000 + ศัพท์ก่อสร้าง
 let xwUsed = {};
 const xwRef = fdb && uid ? fdb.doc(`users/${uid}/meta/crossword`) : null;
 try { if (xwRef && !demo) xwUsed = (await xwRef.get()).data()?.used || {}; } catch (e) { console.error("อ่านประวัติครอสเวิร์ดไม่ได้: " + e.message); }
@@ -417,7 +418,7 @@ if (fdb && uid && hostSite) {
     console.log(`รูปกราฟ: ${Math.round(png.length / 1024)} KB → ${chartUrl.replace(/[0-9a-f]{24}/, "…")}`);
   } catch (e) { console.error("ทำรูปไม่สำเร็จ (ยังส่งข้อความปกติ): " + (e.message || e)); }
 }
-const lvRange = (() => { const l = [...new Set((xwImg?.words || []).map((w) => LV[w]).filter(Boolean))].sort(); return l.length ? (l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0]) : ""; })();
+const lvRange = (() => { const ws = xwImg?.words || [], l = [...new Set(ws.map((w) => LV[w]).filter(Boolean))].sort(), st = ws.filter((w) => !LV[w] && SITEW[w.toUpperCase()]).length; return [l.length ? (l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0]) : "", st ? `🏗️ ก่อสร้าง ${st}` : ""].filter(Boolean).join(" · "); })();
 const flex = {
   type: "flex", altText: "🧩 ครอสเวิร์ดจากคำที่จำได้ — แตะเพื่อเล่น",
   contents: { type: "bubble", size: "kilo",
@@ -425,7 +426,7 @@ const flex = {
     body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "16px", contents: [
       { type: "text", text: "🧩 ครอสเวิร์ดคำที่จำได้", weight: "bold", size: "md", color: "#1B1E2E" },
       { type: "text", wrap: true, size: "xs", color: "#7A7F93",
-        text: xwImg ? `${xwImg.n} คำจากคลังที่จำได้แล้ว${lvRange ? ` · ${lvRange}` : ""} · ใบ้ไทย ⇄ อังกฤษ` : "ฝึกคำพื้นฐาน A1–A2 · ใบ้ไทย ⇄ อังกฤษ" },
+        text: xwImg ? `${xwImg.n} คำจากคลังที่จำได้แล้ว (Oxford + ศัพท์ก่อสร้าง)${lvRange ? ` · ${lvRange}` : ""} · ใบ้ไทย ⇄ อังกฤษ` : "ฝึกคำพื้นฐาน A1–A2 · ใบ้ไทย ⇄ อังกฤษ" },
       { type: "text", wrap: true, size: "xs", color: "#7A7F93", text: `${who2()} เล่นทวนคำก่อนนอน 2 นาที 😉` },
     ] },
     footer: { type: "box", layout: "vertical", paddingAll: "12px", contents: [
