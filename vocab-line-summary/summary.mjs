@@ -369,13 +369,26 @@ console.log(text);
 
 // ---- bubble ④ รูปกราฟ 7 วัน + ⑤ มินิเกมครอสเวิร์ดจากคำที่จำได้ (ส่งในครั้งเดียวกัน ไม่เสียโควตาเพิ่ม) ----
 const APP = "https://bcomebacksaleapp-web.github.io/area-speaking-lab/";
-// คำสำหรับเกม: คำที่ "จำได้แล้ว" ที่อยู่ใน Oxford 3000 (มีคำใบ้ไทย) — คำที่เพิ่งจำได้วันนี้มาก่อน แล้วสุ่มจากคลังที่เหลือ
+// คำสำหรับเกม: คำที่ "จำได้แล้ว" ที่อยู่ใน Oxford 3000 (มีคำใบ้ไทย)
+// ไม่ซ้ำ: คำที่เคยออกในโจทย์ประจำวันจะพัก XW_COOLDOWN วัน (เก็บประวัติที่ users/{uid}/meta/crossword)
+// ลำดับ: คำที่เพิ่งจำได้วันนี้ (ที่ยังไม่เคยออก) → คำอื่นที่ยังไม่เคยออก/พักครบแล้ว (สุ่ม) → ถ้าไม่พอ ใช้คำที่ออกนานที่สุดก่อน
+const XW_COOLDOWN = Number(process.env.XW_COOLDOWN || 30);
 const inOx = (w) => xwUsable(w) && LV[String(w).toLowerCase()];
-const newToday = [...new Set(known.filter(inOx).map((w) => String(w).toLowerCase()))];
-const rest = knownAll.map((w) => String(w).toLowerCase()).filter((w) => inOx(w) && !newToday.includes(w));
-{ const r = xwRng(today); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } }
-const xwWords = [...newToday.slice(0, 6), ...rest].slice(0, 14);
-const xwUrl = `${APP}crossword/?${new URLSearchParams({ ...(xwWords.length >= 4 ? { w: xwWords.join(",") } : {}), d: today, n: process.env.LEARNER_NAME || "PP" })}`;
+let xwUsed = {};
+const xwRef = fdb && uid ? fdb.doc(`users/${uid}/meta/crossword`) : null;
+try { if (xwRef && !demo) xwUsed = (await xwRef.get()).data()?.used || {}; } catch (e) { console.error("อ่านประวัติครอสเวิร์ดไม่ได้: " + e.message); }
+const coolCut = bkk(-XW_COOLDOWN);
+const isFresh = (w) => !xwUsed[w] || xwUsed[w] < coolCut;
+const allKnown = [...new Set([...known, ...knownAll].map((w) => String(w).toLowerCase()).filter(inOx))];
+const newToday = [...new Set(known.map((w) => String(w).toLowerCase()).filter((w) => inOx(w) && isFresh(w)))];
+const freshRest = allKnown.filter((w) => isFresh(w) && !newToday.includes(w));
+{ const r = xwRng(today); for (let i = freshRest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [freshRest[i], freshRest[j]] = [freshRest[j], freshRest[i]]; } }
+const stale = allKnown.filter((w) => !isFresh(w)).sort((a, b) => xwUsed[a].localeCompare(xwUsed[b]));
+const xwOrder = [...newToday.slice(0, 6), ...freshRest, ...newToday.slice(6), ...stale];
+const xwWords = xwOrder.slice(0, 14), xwExtra = xwOrder.slice(14, 54);
+console.log(`คลังครอสเวิร์ด: ${allKnown.length} คำ · ยังไม่เคยออก/พักครบ ${allKnown.filter(isFresh).length} · พักอยู่ ${stale.length}`);
+let xwUrl = `${APP}crossword/?${new URLSearchParams({ d: today, n: process.env.LEARNER_NAME || "PP", ...(xwWords.length >= 4 ? { w: xwWords.join(",") } : {}) })}`;
+{ const xs = []; for (const w of xwExtra) { if ((xwUrl + "&x=" + [...xs, w].join("%2C")).length > 980) break; xs.push(w); } if (xs.length) xwUrl += "&x=" + xs.join("%2C"); } // LINE จำกัด URI ~1000 ตัวอักษร
 let chartUrl = null, xwImg = null;
 if (fdb && uid && hostSite) {
   try {
@@ -391,6 +404,11 @@ if (fdb && uid && hostSite) {
       const P = buildXw(xwWords, today, 8), x = crosswordPng(P);
       writeFileSync(join(dir, "xw.png"), x.png); files.push({ file: join(dir, "xw.png"), ext: "png" });
       xwImg = { ratio: x.ratio, n: P.entries.length, words: P.entries.map((e) => e.word.toLowerCase()) };
+      if (xwRef && !demo && mode !== "test") { // บันทึกว่าคำชุดนี้ออกแล้ว (ทดสอบไม่นับ)
+        for (const w of xwImg.words) xwUsed[w] = today;
+        for (const [w, d] of Object.entries(xwUsed)) if (d < bkk(-120)) delete xwUsed[w];
+        await xwRef.set({ used: xwUsed, last: today, updatedAt: new Date().toISOString() });
+      }
       console.log(`ครอสเวิร์ด: ${P.entries.length} คำ (${xwImg.words.join(", ")})`);
     }
     const urls = await hostMany({ admin, db: fdb, uid, files, today, site: hostSite });
