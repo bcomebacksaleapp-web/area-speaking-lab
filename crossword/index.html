@@ -202,8 +202,11 @@ const dayTh = new Date(day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "n
 
 // ---------- ข้อมูลคำ ----------
 const DICT = {};
+let EXS = {}; // ประโยคตัวอย่าง + คำแปลไทยทั้งประโยค (crossword/ex.json)
 try {
-  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: [r[5], r[7], r[8]].filter(Boolean), exTh: r[6] || "" };
+  const [ox, ex] = await Promise.all([fetch("../oxford3000.json").then((r) => r.json()), fetch("./ex.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  EXS = ex;
+  for (const r of ox) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: [[r[5], r[6] || ""], [r[7], ""], [r[8], ""]].filter(([e]) => e) };
 } catch { /* ออฟไลน์: เล่นได้แต่ไม่มีคำใบ้ไทย */ }
 const fromUrl = (k) => (Q.get(k) || "").split(",").map((s) => s.trim()).filter(usable);
 let daily = fromUrl("w");                 // โจทย์ประจำวัน (สรุป LINE เลือกให้ ไม่ซ้ำในรอบ 30 วัน)
@@ -305,10 +308,10 @@ const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">":
 function enClue(e, filled) {
   const w = e.word.toLowerCase(), stem = w.replace(/e$/, ""), re = new RegExp(`\\b(${w}|${stem})(s|es|d|ed|ing)?\\b`, "i");
   const d = DICT[e.word];
-  for (const [i, x] of (d?.ex || []).entries()) if (re.test(x)) {
+  for (const [x, th] of EXS[e.word] || d?.ex || []) if (re.test(x)) {
     if (!filled) return { html: esc(x).replace(re, `<span class="blank">${"_".repeat(Math.min(w.length, 8))}</span>`) };
-    // เติมครบแล้ว: โชว์ประโยคเต็ม (ไฮไลต์คำตอบ) + คำแปลไทย
-    return { html: esc(x).replace(re, (m) => `<b class="fill">${m}</b>`), th: i === 0 ? d.exTh : "" };
+    // เติมครบแล้ว: โชว์ประโยคเต็ม (ไฮไลต์คำตอบ) + คำแปลไทยทั้งประโยค
+    return { html: esc(x).replace(re, (m) => `<b class="fill">${m}</b>`), th };
   }
   return { html: filled ? `<b class="fill">${w}</b>` : `Starts with “${e.word[0]}” · ${e.word.length} letters` };
 }
@@ -317,7 +320,8 @@ const clueHtml = (e) => {
   if (LANG === "en") {
     const ok = solved.has(e.i), c = enClue(e, ok);
     return `<span class="en">${c.html}</span>${d ? `<span class="lv">${d.lv}</span>` : ""}`
-      + (ok && d ? `<span class="tr">🇹🇭 ${e.word.toLowerCase()} = ${d.th}${c.th ? ` · “${c.th}”` : ""}</span>` : "");
+      + (ok && c.th ? `<span class="tr">🇹🇭 ${esc(c.th)}</span>` : "")
+      + (ok && d ? `<span class="tr">📖 ${e.word.toLowerCase()} = ${d.th}</span>` : "");
   }
   return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`;
 };
