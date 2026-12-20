@@ -45,6 +45,8 @@ h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .clue .d{font-size:11.5px;opacity:.65}
 .clue .m{font-size:16.5px;font-weight:600;line-height:1.3}
 .clue .m .en{font-size:15px;font-weight:500}.blank{letter-spacing:1px;color:var(--cur)}
+.fill{color:#7EE2B0;font-weight:700}.sheet .fill{color:var(--ok)}
+.tr{display:block;font-size:12.5px;font-weight:400;opacity:.85;margin-top:2px}.sheet .tr{color:var(--mute);opacity:1}
 .lv{font-size:10.5px;background:rgba(255,255,255,.16);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;font-weight:600}
 .nav{background:none;border:0;color:#fff;font-size:26px;width:38px;height:38px;cursor:pointer;flex-shrink:0}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
@@ -201,7 +203,7 @@ const dayTh = new Date(day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "n
 // ---------- ข้อมูลคำ ----------
 const DICT = {};
 try {
-  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: [r[5], r[7], r[8]].filter(Boolean) };
+  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: [r[5], r[7], r[8]].filter(Boolean), exTh: r[6] || "" };
 } catch { /* ออฟไลน์: เล่นได้แต่ไม่มีคำใบ้ไทย */ }
 const fromUrl = (k) => (Q.get(k) || "").split(",").map((s) => s.trim()).filter(usable);
 let daily = fromUrl("w");                 // โจทย์ประจำวัน (สรุป LINE เลือกให้ ไม่ซ้ำในรอบ 30 วัน)
@@ -300,14 +302,23 @@ function paint() {
 }
 // คำใบ้อังกฤษ: ประโยคตัวอย่างที่เว้นคำตอบเป็น ____ (รองรับรูป -s/-es/-d/-ed/-ing) — ไม่มีประโยคที่ใช้ได้ → บอกตัวแรก + จำนวนตัวอักษร
 const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-function enClue(e) {
+function enClue(e, filled) {
   const w = e.word.toLowerCase(), stem = w.replace(/e$/, ""), re = new RegExp(`\\b(${w}|${stem})(s|es|d|ed|ing)?\\b`, "i");
-  for (const x of DICT[e.word]?.ex || []) if (re.test(x)) return esc(x).replace(re, `<span class="blank">${"_".repeat(Math.min(w.length, 8))}</span>`);
-  return `Starts with “${e.word[0]}” · ${e.word.length} letters`;
+  const d = DICT[e.word];
+  for (const [i, x] of (d?.ex || []).entries()) if (re.test(x)) {
+    if (!filled) return { html: esc(x).replace(re, `<span class="blank">${"_".repeat(Math.min(w.length, 8))}</span>`) };
+    // เติมครบแล้ว: โชว์ประโยคเต็ม (ไฮไลต์คำตอบ) + คำแปลไทย
+    return { html: esc(x).replace(re, (m) => `<b class="fill">${m}</b>`), th: i === 0 ? d.exTh : "" };
+  }
+  return { html: filled ? `<b class="fill">${w}</b>` : `Starts with “${e.word[0]}” · ${e.word.length} letters` };
 }
 const clueHtml = (e) => {
   const d = DICT[e.word];
-  if (LANG === "en") return `<span class="en">${enClue(e)}</span>${d ? `<span class="lv">${d.lv}</span>` : ""}`;
+  if (LANG === "en") {
+    const ok = solved.has(e.i), c = enClue(e, ok);
+    return `<span class="en">${c.html}</span>${d ? `<span class="lv">${d.lv}</span>` : ""}`
+      + (ok && d ? `<span class="tr">🇹🇭 ${e.word.toLowerCase()} = ${d.th}${c.th ? ` · “${c.th}”` : ""}</span>` : "");
+  }
   return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`;
 };
 function setLang(l, user) {
@@ -372,6 +383,7 @@ function afterChange() {
     solved.add(e.i); if (LANG === "en") enWords[e.i] = 1; speak(e.word); navigator.vibrate?.(25); sfx("ok");
     toast(`✅ ${e.word.toLowerCase()} — ${DICT[e.word]?.th || ""}  +${wordPts(e)}${enWords[e.i] ? " 🇬🇧×1.5" : ""}`);
     if (solved.size === entries.length) finish();
+    lists(); select(cur, pos);
   }
   save();
 }
