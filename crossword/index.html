@@ -20,6 +20,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ttl{min-width:0}
 h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .sub{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.ver{background:var(--card);color:var(--ink2,#3D4257);margin-left:4px;font-weight:600}
 .chip.lang{background:var(--card);color:var(--mute);padding:2px;gap:0;margin-left:4px}.chip.lang i{font-style:normal;padding:0 8px;border-radius:6px}.chip.lang i.on{background:var(--ox);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:11.5px;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
 .stats{display:flex;gap:6px;flex-shrink:0}
@@ -118,6 +119,7 @@ details ul{padding-left:18px;margin:6px 0}
       <h1>🧩 ครอสเวิร์ด</h1>
       <div class="sub" id="sub">คำที่จำได้แล้ว</div>
       <span class="chip" id="rank" title="">🌱 มือใหม่</span>
+      <span class="chip ver" id="verchip">ℹ️ v</span>
       <span class="chip lang" id="lang"><i data-l="th">ไทย</i><i data-l="en">EN</i></span>
     </div>
     <div class="stats">
@@ -206,8 +208,9 @@ details ul{padding-left:18px;margin:6px 0}
 
 <script type="module">
 import { build, rng, usable, clean } from "./xw.js";
-const VER = "1.4.1", VER_DATE = "20 ธ.ค. 2569";
+const VER = "1.4.2", VER_DATE = "20 ธ.ค. 2569";
 const CHANGELOG = [
+  ["1.4.2", "20 ธ.ค. 69", "ปุ่มเวอร์ชัน ℹ️ ที่หัวจอ แตะครั้งเดียวเปิดหน้าเกี่ยวกับ"],
   ["1.4.1", "20 ธ.ค. 69", "แก้บัค: ปัดรางไทล์แล้วเผลอวางตัวอักษร — ตอนนี้ปัดเพื่อเลื่อน แตะเพื่อวาง"],
   ["1.4.0", "20 ธ.ค. 69", "ใบ้อังกฤษแบบข้อสอบ Oxford: ประโยคเว้นคำ + คำแปลไทยทั้งประโยค · หน้าเกี่ยวกับ + เช็กอัปเดต"],
   ["1.3.0", "20 ธ.ค. 69", "สลับคำใบ้ ไทย ⇄ EN · ตอบด้วยใบ้อังกฤษได้แต้ม ×1.5 + โบนัส 20 · เหรียญ 🇬🇧"],
@@ -603,7 +606,7 @@ function about() {
   $("alog").innerHTML = CHANGELOG.map(([v, d, t]) => `<li><b>${v}</b> <span class="sub">(${d})</span> — ${t}</li>`).join("");
   $("list").classList.remove("on"); $("about").classList.add("on");
 }
-$("openabout").onclick = about; $("aclose").onclick = () => $("about").classList.remove("on");
+$("openabout").onclick = about; $("verchip").onclick = about; $("verchip").textContent = `ℹ️ v${VER}`; $("aclose").onclick = () => $("about").classList.remove("on");
 // เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม (กันแคชของ LINE/Safari ค้างเวอร์ชันเก่า)
 async function checkUpdate(manual) {
   try {
