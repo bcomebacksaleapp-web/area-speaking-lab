@@ -88,6 +88,8 @@ h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .btn.p{background:var(--ox);color:#fff}
 .btn.line{background:#06C755;color:#fff}
 .row2{display:flex;gap:8px}.row2 .btn{flex:1}
+.sheet .row2 .btn{font-size:13px;padding:10px 4px}
+#alog{padding-left:18px;font-size:13px}#alog li{margin:4px 0}
 .stars{font-size:38px;letter-spacing:4px}
 .box h3{margin:4px 0 2px;font-size:22px}
 .score{margin:8px 0 2px}.score b{font-size:46px;color:var(--ox);font-variant-numeric:tabular-nums}.score span{margin-left:6px;color:var(--mute)}
@@ -114,7 +116,7 @@ details ul{padding-left:18px;margin:6px 0}
     <div class="ttl">
       <h1>🧩 ครอสเวิร์ด</h1>
       <div class="sub" id="sub">คำที่จำได้แล้ว</div>
-      <span class="chip" id="rank">🌱 มือใหม่</span>
+      <span class="chip" id="rank" title="">🌱 มือใหม่</span>
       <span class="chip lang" id="lang"><i data-l="th">ไทย</i><i data-l="en">EN</i></span>
     </div>
     <div class="stats">
@@ -148,6 +150,7 @@ details ul{padding-left:18px;margin:6px 0}
     <button class="btn" id="newset">🔄 ชุดใหม่</button>
     <button class="btn" id="openprof">🏅 รางวัล</button>
     <button class="btn" id="openhelp">❓ วิธีเล่น</button>
+    <button class="btn" id="openabout">ℹ️ เกี่ยวกับ</button>
   </div>
   <h2>➡️ แนวนอน</h2><ol id="la"></ol>
   <h2>⬇️ แนวตั้ง</h2><ol id="ld"></ol>
@@ -189,10 +192,27 @@ details ul{padding-left:18px;margin:6px 0}
   <div class="badges" id="pbadges"></div>
   <button class="btn p" id="pclose" style="width:100%">ปิด</button>
 </div></div>
+<div class="modal center" id="about"><div class="box">
+  <div style="font-size:40px">🧩</div>
+  <h3>Mini Crossword</h3>
+  <div class="sub" id="aver" style="white-space:normal"></div>
+  <p style="font-size:14px;text-align:left;margin:12px 0 6px">ครอสเวิร์ดจากคำที่ <b>"จำได้แล้ว"</b> ในแอป Oxford 3000 · ส่งโจทย์ประจำวันทุกคืน 21:30 ผ่าน LINE (Area Lab) · ใช้ไทล์ตัวอักษรแบบไพ่นกกระจอก ใบ้ได้ทั้งไทยและอังกฤษ</p>
+  <details open><summary>ประวัติเวอร์ชัน</summary><ul id="alog"></ul></details>
+  <div class="sub" style="white-space:normal;font-size:11.5px;margin-bottom:12px">แต้ม เหรียญ และความคืบหน้าเก็บในเครื่องนี้ · ฟอนต์ IBM Plex Sans Thai · ส่วนหนึ่งของ AREA Speaking Lab</div>
+  <div class="row2"><button class="btn" id="aupd">🔄 เช็กอัปเดต</button><button class="btn p" id="aclose">ปิด</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
 import { build, rng, usable, clean } from "./xw.js";
+const VER = "1.4.0", VER_DATE = "20 ธ.ค. 2569";
+const CHANGELOG = [
+  ["1.4.0", "20 ธ.ค. 69", "ใบ้อังกฤษแบบข้อสอบ Oxford: ประโยคเว้นคำ + คำแปลไทยทั้งประโยค · หน้าเกี่ยวกับ + เช็กอัปเดต"],
+  ["1.3.0", "20 ธ.ค. 69", "สลับคำใบ้ ไทย ⇄ EN · ตอบด้วยใบ้อังกฤษได้แต้ม ×1.5 + โบนัส 20 · เหรียญ 🇬🇧"],
+  ["1.2.0", "20 ธ.ค. 69", "ไทล์ตัวอักษรรวมทั้งกระดานแบบไพ่นกกระจอก (มีตัวหลอก) · เรียง A–Z / สลับไทล์"],
+  ["1.1.0", "20 ธ.ค. 69", "คะแนน ดาว ยศ เหรียญรางวัล · แชร์ผลใน LINE · คำไม่ซ้ำในรอบ 30 วัน"],
+  ["1.0.0", "20 ธ.ค. 69", "เปิดตัว: ครอสเวิร์ดจากคำที่จำได้ + การ์ดในสรุป LINE ทุกคืน"],
+];
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const bkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -565,9 +585,27 @@ function speak(w) { try { speechSynthesis.cancel(); const u = new SpeechSynthesi
 let tt; function toast(s) { const t = $("toast"); t.textContent = s; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1700); }
 addEventListener("resize", () => P && draw());
 document.addEventListener("visibilitychange", () => { if (document.hidden && t0) { elapsed += Date.now() - t0; t0 = 0; save(); } else if (!document.hidden && started && solved.size < entries.length) begin(); });
+// ---------- เกี่ยวกับ / เวอร์ชัน ----------
+function about() {
+  $("aver").textContent = `เวอร์ชัน ${VER} · อัปเดต ${VER_DATE}`;
+  $("alog").innerHTML = CHANGELOG.map(([v, d, t]) => `<li><b>${v}</b> <span class="sub">(${d})</span> — ${t}</li>`).join("");
+  $("list").classList.remove("on"); $("about").classList.add("on");
+}
+$("openabout").onclick = about; $("aclose").onclick = () => $("about").classList.remove("on");
+// เช็กว่ามีเวอร์ชันใหม่บนเว็บไหม (กันแคชของ LINE/Safari ค้างเวอร์ชันเก่า)
+async function checkUpdate(manual) {
+  try {
+    const html = await (await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" })).text();
+    const v = /const VER = "([\d.]+)"/.exec(html)?.[1];
+    if (v && v !== VER) { toast(`มีเวอร์ชันใหม่ ${v} — กำลังโหลด…`); setTimeout(() => location.replace(location.pathname + location.search.replace(/([?&])_v=[^&]*/, "") + (location.search ? "&" : "?") + "_v=" + v), 900); }
+    else if (manual) toast(`✅ เป็นเวอร์ชันล่าสุดแล้ว (${VER})`);
+  } catch { if (manual) toast("เช็กอัปเดตไม่ได้ (ออฟไลน์?)"); }
+}
+$("aupd").onclick = () => checkUpdate(true);
 showRank();
 setLang(LANG);
 start(true);
+checkUpdate(false);
 </script>
 </body>
 </html>
