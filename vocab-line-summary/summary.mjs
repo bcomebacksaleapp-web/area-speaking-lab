@@ -387,7 +387,8 @@ const stale = allKnown.filter((w) => !isFresh(w)).sort((a, b) => xwUsed[a].local
 const xwOrder = [...newToday.slice(0, 6), ...freshRest, ...newToday.slice(6), ...stale];
 const xwWords = xwOrder.slice(0, 14), xwExtra = xwOrder.slice(14, 54);
 console.log(`คลังครอสเวิร์ด: ${allKnown.length} คำ · ยังไม่เคยออก/พักครบ ${allKnown.filter(isFresh).length} · พักอยู่ ${stale.length}`);
-let xwUrl = `${APP}crossword/?${new URLSearchParams({ d: today, n: process.env.LEARNER_NAME || "PP", ...(xwWords.length >= 4 ? { w: xwWords.join(",") } : {}) })}`;
+let xwUrl = `${APP}crossword/?${new URLSearchParams({ d: today, n: process.env.LEARNER_NAME || "PP", v: Date.now().toString(36), // v = กันแคชของเบราว์เซอร์ใน LINE
+  ...(xwWords.length >= 4 ? { w: xwWords.join(",") } : {}) })}`;
 { const xs = []; for (const w of xwExtra) { if ((xwUrl + "&x=" + [...xs, w].join("%2C")).length > 980) break; xs.push(w); } if (xs.length) xwUrl += "&x=" + xs.join("%2C"); } // LINE จำกัด URI ~1000 ตัวอักษร
 let chartUrl = null, xwImg = null;
 if (fdb && uid && hostSite) {
