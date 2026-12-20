@@ -6,7 +6,7 @@ GlobalFonts.registerFromPath(F("Poppins-Medium.ttf"), "PopM");
 GlobalFonts.registerFromPath(F("Loma-Bold.otf"), "ThB");
 GlobalFonts.registerFromPath(F("Loma.otf"), "Th");
 
-const C = { bg: "#F7F4EC", card: "#FFFFFF", ink: "#1B1E2E", mute: "#7A7F93", line: "#E6E1D6", ox: "#3B6FE0", site: "#F2B233", goal: "#E0533B", today: "#1B1E2E" };
+const C = { bg: "#F7F4EC", card: "#FFFFFF", ink: "#1B1E2E", mute: "#7A7F93", line: "#E6E1D6", ox: "#3B6FE0", site: "#F2B233", goal: "#E0533B", avg: "#2E9E6B", today: "#1B1E2E" };
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -65,7 +65,7 @@ export function progressPng(d) {
       g.fillStyle = C.ox; g.fillRect(bx, Y(x.ox), barW, ho);
       g.fillStyle = C.site; g.fillRect(bx, Y(x.site + x.ox), barW, hs);
       g.restore();
-      g.fillStyle = C.ink; fnt(g, 26, "PopB"); g.textAlign = "center";
+      g.fillStyle = x.site + x.ox >= d.goal ? C.goal : C.ink; fnt(g, 26, "PopB"); g.textAlign = "center";
       g.fillText(String(x.site + x.ox), bx + barW / 2, Y(x.site + x.ox) - 12);
     }
     const dt = new Date(x.day + "T00:00:00Z");
@@ -78,11 +78,28 @@ export function progressPng(d) {
   // เส้นเป้า
   g.setLineDash([12, 10]); g.strokeStyle = C.goal; g.lineWidth = 3;
   g.beginPath(); g.moveTo(px, Y(d.goal)); g.lineTo(px + pw, Y(d.goal)); g.stroke(); g.setLineDash([]);
-  g.fillStyle = C.goal; fnt(g, 24, "ThB"); g.textAlign = "right"; g.fillText(`เป้า ${d.goal}`, px + pw, Y(d.goal) - 10); g.textAlign = "left";
+  // เส้นค่าเฉลี่ย 7 วัน (นับทุกวัน รวมวันที่ไม่ได้ฝึก)
+  const avg = d.days.reduce((a, x) => a + x.site + x.ox, 0) / d.days.length;
+  g.strokeStyle = C.avg; g.lineWidth = 3; g.setLineDash([4, 8]); g.lineCap = "round";
+  g.beginPath(); g.moveTo(px, Y(avg)); g.lineTo(px + pw, Y(avg)); g.stroke(); g.setLineDash([]); g.lineCap = "butt";
+  // ป้ายเส้น: วางไว้ซ้าย/ขวาคนละฝั่ง กันซ้อนกันเมื่อค่าใกล้กัน
+  const near = Math.abs(Y(avg) - Y(d.goal)) < 34;
+  const tag = (txt, col, y, right) => {
+    fnt(g, 24, "ThB"); const w = g.measureText(txt).width + 20, x = right ? px + pw - w : px + 6;
+    g.fillStyle = "#FFFFFF"; rr(g, x, y - 18, w, 34, 10); g.fill();
+    g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    g.fillStyle = col; g.fillText(txt, x + 10, y + 8);
+  };
+  tag(`เป้า ${d.goal}`, C.goal, Y(d.goal), true);
+  tag(`เฉลี่ย ${avg.toFixed(1)}`, C.avg, Y(avg), !near ? true : false);
   // คำอธิบายสี
-  const lg = [[C.site, "ศัพท์ก่อสร้าง"], [C.ox, "Oxford 3000"]];
+  const lg = [[C.site, "ก่อสร้าง"], [C.ox, "Oxford"]];
   let lx = cx + 30; fnt(g, 24, "Th");
   for (const [col, t] of lg) { g.fillStyle = col; rr(g, lx, cy + 26, 22, 22, 6); g.fill(); g.fillStyle = C.ink; g.fillText(t, lx + 32, cy + 45); lx += 52 + g.measureText(t).width; }
+  for (const [col, t, dash] of [[C.goal, "เป้า", [12, 10]], [C.avg, "ค่าเฉลี่ย 7 วัน", [4, 8]]]) {
+    g.strokeStyle = col; g.lineWidth = 3; g.setLineDash(dash); g.beginPath(); g.moveTo(lx, cy + 37); g.lineTo(lx + 34, cy + 37); g.stroke(); g.setLineDash([]);
+    g.fillStyle = C.ink; g.fillText(t, lx + 44, cy + 45); lx += 70 + g.measureText(t).width;
+  }
 
   // ระดับคำที่จำได้
   const ly = 850; g.fillStyle = C.card; rr(g, 60, ly, W - 120, 140, 26); g.fill();
