@@ -89,20 +89,29 @@ function doPost(e) {
 const VOCAB_UID = 'RWERlS23eedrz84UDVHWkaVL1vx2';
 const FS_PROJECT = 'area-lab';
 const GOAL = 10;
-const QUICK = ['📊 สรุปวันนี้', '🧩 เล่นครอสเวิร์ด', '🧠 คำที่จำได้', '❓ ช่วยเหลือ'];
+const QUICK = ['📊 สรุป', '📅 7 วัน', '🧠 คำที่จำได้', '🎲 สุ่มคำ', '🧩 ครอสเวิร์ด', '🎙️ เสียงล่าสุด', '📱 แอป', '❓ ช่วยเหลือ'];
+const APPS = 'https://bcomebacksaleapp-web.github.io/area-speaking-lab/';
 
 function botReply_(ev) {
   const raw = ev.type === 'message' && ev.message.type === 'text' ? ev.message.text : ev.type === 'postback' ? ev.postback.data : '';
   const t = String(raw || '').trim().toLowerCase();
-  let text;
+  // 8 รูปแบบคำสั่ง (จับคำสำคัญ ไทย/อังกฤษ ไม่สนตัวพิมพ์)
+  let text, extra = [];
   if (ev.type === 'follow') text = helpText_(true);
-  else if (/สรุป|วันนี้|ฝึกหรือยัง|ฝึกยัง|stat|summary|รายงาน/.test(t)) text = summaryText_();
-  else if (/เกม|ครอสเวิร์ด|crossword|เล่น|ปริศนา/.test(t)) text = crosswordText_();
+  else if (/7\s*วัน|สัปดาห์|week|ย้อนหลัง|ประวัติ/.test(t)) text = weekText_();
+  else if (/สรุป|วันนี้|ฝึกหรือยัง|ฝึกยัง|stat|summary|รายงาน|streak|ไฟ/.test(t)) text = summaryText_();
+  else if (/สุ่ม|random|ทาย|quiz|ศัพท์วันนี้/.test(t)) text = randomWordText_();
   else if (/จำได้|known|คลังคำ/.test(t)) text = knownText_();
+  else if (/เกม|ครอสเวิร์ด|crossword|เล่น|ปริศนา/.test(t)) text = crosswordText_();
+  else if (/เสียง|คลิป|voice|audio|ฟัง|พูด/.test(t)) { const v = voiceMsg_(); text = v.text; extra = v.audio ? [v.audio] : []; }
+  else if (/แอป|app|ลิงก์|link|เปิด/.test(t)) text = appsText_();
   else if (/ช่วย|help|เมนู|menu|\?|คำสั่ง/.test(t)) text = helpText_();
-  else if (ev.type === 'message' && ev.message.type !== 'text') text = 'ได้รับแล้ว 👍 ตอนนี้บอทอ่านได้แค่ข้อความตัวอักษรนะ\nพิมพ์ "สรุป" หรือเลือกปุ่มด้านล่างได้เลย';
-  else text = 'สวัสดี 🐷 บอท Area Lab ตอบได้แค่คำสั่งสั้น ๆ นะ\nลองแตะปุ่มด้านล่าง หรือพิมพ์ "ช่วยเหลือ"';
-  lineReply_(ev.replyToken, [{ type: 'text', text: text.slice(0, 4900), quickReply: { items: QUICK.map((l) => ({ type: 'action', action: { type: 'message', label: l, text: l } })) } }]);
+  else if (ev.type === 'message' && ev.message.type !== 'text') text = 'ได้รับแล้ว 👍 ตอนนี้บอทอ่านได้แค่ข้อความตัวอักษรนะ\nแตะปุ่มด้านล่างได้เลย';
+  else text = 'สวัสดี 🐷 บอท Area Lab ตอบได้ 8 คำสั่ง\nแตะปุ่มด้านล่าง หรือพิมพ์ "ช่วยเหลือ"';
+  const qr = { items: QUICK.map((l) => ({ type: 'action', action: { type: 'message', label: l, text: l } })) };
+  const msgs = [{ type: 'text', text: text.slice(0, 4900) }, ...extra];
+  msgs[msgs.length - 1].quickReply = qr; // ปุ่มลัดติดกับข้อความสุดท้าย
+  lineReply_(ev.replyToken, msgs);
 }
 
 function lineReply_(replyToken, messages) {
@@ -118,13 +127,57 @@ function lineReply_(replyToken, messages) {
 
 function helpText_(hello) {
   return (hello ? 'ยินดีต้อนรับสู่ Area Lab 🐷☔\n\n' : '') + [
-    '🤖 คำสั่งที่บอทตอบได้',
-    '📊 "สรุป" — วันนี้ฝึกไปกี่คำ ถึงเป้าหรือยัง + streak',
-    '🧩 "ครอสเวิร์ด" — ลิงก์เกมประจำวัน',
-    '🧠 "คำที่จำได้" — จำนวนคำที่จำได้สะสม',
+    '🤖 บอทตอบได้ 8 คำสั่ง (พิมพ์หรือแตะปุ่ม)',
+    '1. 📊 สรุป — วันนี้ฝึกกี่คำ ถึงเป้าไหม + streak',
+    '2. 📅 7 วัน — คำที่ฝึกรายวันย้อนหลัง',
+    '3. 🧠 คำที่จำได้ — จำนวนสะสม + คำใหม่วันนี้',
+    '4. 🎲 สุ่มคำ — ทวน 1 คำที่จำได้ + ประโยค',
+    '5. 🧩 ครอสเวิร์ด — ลิงก์เกมประจำวัน',
+    '6. 🎙️ เสียงล่าสุด — ฟังคลิปฝึกพูดล่าสุด',
+    '7. 📱 แอป — ลิงก์เข้าแอปฝึกทั้งหมด',
+    '8. ❓ ช่วยเหลือ — รายการคำสั่งนี้',
     '',
-    '📨 สรุปเต็ม + กราฟ + คลิปเสียง ส่งให้อัตโนมัติทุกคืน 21:30',
+    '📨 สรุปเต็ม + กราฟ + คลิปเสียง ส่งอัตโนมัติทุกคืน 21:30',
   ].join('\n');
+}
+
+function weekText_() {
+  const site = fsList_('vocabDays', ['we', 'w']), ox = fsList_('oxDays', ['we', 'w']);
+  const DOW = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], rows = []; let tot = 0, hit = 0;
+  for (let o = -6; o <= 0; o++) {
+    const k = bkk_(o), n = cnt_(site[k]) + cnt_(ox[k]); tot += n; if (n >= GOAL) hit++;
+    const d = new Date(k + 'T00:00:00+07:00'), bar = '▇'.repeat(Math.min(10, Math.round(n / 7)));
+    rows.push(`${o === 0 ? 'วันนี้' : DOW[d.getDay()] + ' ' + d.getDate()}  ${n >= GOAL ? '✅' : n ? '▫️' : '·'} ${n} คำ ${bar}`);
+  }
+  return ['📅 7 วันล่าสุด', '', ...rows, '', `รวม ${tot} คำ · เฉลี่ย ${(tot / 7).toFixed(1)} คำ/วัน · ถึงเป้า ${hit}/7 วัน`].join('\n');
+}
+
+let OX_CACHE = null;
+function oxData_() { // [en, th, ipa, reading, lvl, ex, exTh, ...] — โหลดจากเว็บแอป
+  if (!OX_CACHE) OX_CACHE = JSON.parse(UrlFetchApp.fetch(APPS + 'oxford3000.json').getContentText());
+  return OX_CACHE;
+}
+function randomWordText_() {
+  const v = fsGet_('shared/vocab') || {}, known = v.known || {};
+  const keys = Object.keys(known).filter((k) => known[k] && (known[k].v === true || known[k].v === 1));
+  const ox = {}; oxData_().forEach((r) => { ox[String(r[0]).toLowerCase()] = r; });
+  const pool = keys.filter((k) => ox[k.toLowerCase()]);
+  if (!pool.length) return '🎲 ยังไม่มีคำที่จำได้ในคลัง Oxford — กด "จำได้แล้ว" ในแอปก่อนนะ';
+  const r = ox[pool[Math.floor(Math.random() * pool.length)].toLowerCase()];
+  return [`🎲 ทวน 1 คำ (จากที่จำได้ ${pool.length} คำ)`, '', `🔤 ${r[0]}  ${r[2] || ''}`, `🇹🇭 ${r[1]}  · ${r[4]}`, r[5] ? `\n💬 ${r[5]}` : '', r[6] ? `   ${r[6]}` : '', '', 'แตะ 🎲 สุ่มคำ อีกครั้งเพื่อทวนคำถัดไป'].filter((x) => x !== '').join('\n');
+}
+function voiceMsg_() {
+  const v = fsGet_('meta/lastVoice');
+  if (!v || !v.url) return { text: '🎙️ ยังไม่มีคลิปเสียงในระบบ — ฝึกพูดใน AREA หรืออัดเสียงในแอปศัพท์ก่อน (ต้อง login ให้ซิงก์)' };
+  const age = Math.round((Date.parse(bkk_() + 'T00:00:00Z') - Date.parse(v.day + 'T00:00:00Z')) / 864e5);
+  if (age > 29) return { text: `🎙️ คลิปล่าสุด (${v.day}) เก่าเกิน 30 วัน ถูกย้ายไปเก็บใน PC แล้ว` };
+  const labels = (v.labels || []).slice(0, 8).map((l, i) => `${i + 1}. ${l}`).join('\n');
+  return { text: `🎙️ คลิปเสียงล่าสุด · ${v.day} · ${v.clips || ''} คลิป\n${labels}`, audio: { type: 'audio', originalContentUrl: v.url, duration: v.durationMs || 10000 } };
+}
+function appsText_() {
+  const ob = (u) => u + (u.indexOf('?') < 0 ? '?' : '&') + 'openExternalBrowser=1';
+  return ['📱 แอปฝึกทั้งหมด (เปิดในเบราว์เซอร์ เพื่อ login + ซิงก์ได้)', '',
+    `📘 Oxford 3000\n${ob(APPS + 'oxford3000/')}`, `🏗️ ศัพท์ก่อสร้าง\n${ob(APPS + 'site-vocab/')}`, `🗣️ AREA ฝึกพูด\n${ob(APPS)}`, `🧩 ครอสเวิร์ด\n${APPS}crossword/`].join('\n\n');
 }
 
 // ---------- Firestore (REST + service account) ----------
@@ -205,7 +258,7 @@ function crosswordText_() {
 }
 
 /** ทดสอบบอทใน Apps Script (ไม่ส่ง LINE): ดูผลใน Execution log */
-function testBot() { console.log(summaryText_()); console.log('----'); console.log(knownText_()); console.log('----'); console.log(crosswordText_()); }
+function testBot() { [summaryText_, weekText_, knownText_, randomWordText_, crosswordText_, () => voiceMsg_().text, appsText_, helpText_].forEach((f) => { console.log(f()); console.log('──────'); }); }
 
 /** ดู userId ที่บอทได้รับ (คนที่ทักบอทล่าสุดอยู่บนสุด) */
 function showLineUsers() {

@@ -242,6 +242,7 @@ if (fdb && uid) {
     if (b) {
       const url = await host({ admin, db: fdb, uid, file: b.file, today, site: hostSite });
       voice = { url, durationMs: Math.round(b.sec * 1000), clips: b.clips, sessions: got.sessions, sec: b.sec, day: clipDay, areaN, wordN, parts: b.parts };
+      if (!demo) await fdb.doc(`users/${uid}/meta/lastVoice`).set({ url, durationMs: voice.durationMs, day: clipDay, clips: b.clips, labels: (b.parts || []).map((x) => x.label.split("\n")[0]), updatedAt: new Date().toISOString() }); // ให้บอทส่งคลิปล่าสุด
       console.log(`เสียง: ${b.clips} คลิป ${b.sec.toFixed(1)} วิ → ${url.replace(/[0-9a-f]{24}/, "…")}`);
     }
     if (!demo) { const n = await pruneCloud({ db: fdb, uid }); if (n) console.log(`ลบคลิปเก่าบน cloud ${n} คลิป`); }
