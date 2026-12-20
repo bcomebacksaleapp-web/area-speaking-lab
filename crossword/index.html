@@ -46,7 +46,7 @@ h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .clue .m{font-size:16.5px;font-weight:600;line-height:1.3}
 .clue .m .en{font-size:15px;font-weight:500}.blank{letter-spacing:1px;color:var(--cur)}
 .fill{color:#7EE2B0;font-weight:700}.sheet .fill{color:var(--ok)}
-.tr{display:block;font-size:12.5px;font-weight:400;opacity:.85;margin-top:2px}.sheet .tr{color:var(--mute);opacity:1}
+.tr{display:block;font-size:13.5px;font-weight:500;opacity:.75;margin-top:3px}.sheet .tr{color:var(--mute);opacity:1}
 .lv{font-size:10.5px;background:rgba(255,255,255,.16);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;font-weight:600}
 .nav{background:none;border:0;color:#fff;font-size:26px;width:38px;height:38px;cursor:pointer;flex-shrink:0}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
@@ -161,7 +161,7 @@ details ul{padding-left:18px;margin:6px 0}
     <li>คำใบ้เป็น<b>ภาษาไทย</b> แตะ<b>ไทล์ตัวอักษร</b>เพื่อเติมคำอังกฤษ</li>
     <li>ไทล์เป็น<b>กองรวมของทั้งกระดาน</b> 1 ไทล์ = 1 ช่อง มีตัวหลอกปน — วางผิดคำ ไทล์จะไม่พอ</li>
     <li>แตะช่องซ้ำเพื่อสลับ แนวนอน ↔ แนวตั้ง</li>
-    <li>สลับคำใบ้ <b>ไทย ⇄ EN</b> มุมซ้ายบน — EN (เติมคำในประโยค) ได้แต้ม <b>×1.5 ต่อคำ</b> + โบนัส 20 ถ้าตอบด้วย EN ทุกคำ</li>
+    <li>สลับคำใบ้ <b>ไทย ⇄ EN</b> มุมซ้ายบน — EN (เติมคำในประโยค + คำแปลประโยค) ได้แต้ม <b>×1.5 ต่อคำ</b> + โบนัส 20 ถ้าตอบด้วย EN ทุกคำ</li>
     <li>ตอบถูก +10 แต้ม + จำนวนตัวอักษร (EN ×1.5) · ใบ้ −5 · ตรวจเจอผิด −2</li>
     <li>โบนัส: เร็ว ⚡ · ไร้ที่ติ 💎 · โจทย์ประจำวัน 📅</li>
   </ul>
@@ -308,8 +308,8 @@ const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">":
 function enClue(e, filled) {
   const w = e.word.toLowerCase(), stem = w.replace(/e$/, ""), re = new RegExp(`\\b(${w}|${stem})(s|es|d|ed|ing)?\\b`, "i");
   const d = DICT[e.word];
-  for (const [x, th] of EXS[e.word] || d?.ex || []) if (re.test(x)) {
-    if (!filled) return { html: esc(x).replace(re, `<span class="blank">${"_".repeat(Math.min(w.length, 8))}</span>`) };
+  for (const [x, th] of [...(EXS[e.word] || d?.ex || [])].sort((a, b) => !!b[1] - !!a[1])) if (re.test(x)) {
+    if (!filled) return { html: esc(x).replace(re, `<span class="blank">${"_".repeat(Math.min(w.length, 8))}</span>`), th }; // แบบข้อสอบ Oxford: ประโยคเว้นคำ + คำแปลทั้งประโยค
     // เติมครบแล้ว: โชว์ประโยคเต็ม (ไฮไลต์คำตอบ) + คำแปลไทยทั้งประโยค
     return { html: esc(x).replace(re, (m) => `<b class="fill">${m}</b>`), th };
   }
@@ -320,7 +320,7 @@ const clueHtml = (e) => {
   if (LANG === "en") {
     const ok = solved.has(e.i), c = enClue(e, ok);
     return `<span class="en">${c.html}</span>${d ? `<span class="lv">${d.lv}</span>` : ""}`
-      + (ok && c.th ? `<span class="tr">🇹🇭 ${esc(c.th)}</span>` : "")
+      + (c.th ? `<span class="tr">${esc(c.th)}</span>` : "")
       + (ok && d ? `<span class="tr">📖 ${e.word.toLowerCase()} = ${d.th}</span>` : "");
   }
   return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`;
