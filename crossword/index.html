@@ -2,104 +2,176 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1B1E2E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#F7F4EC">
 <title>ครอสเวิร์ด · คำที่จำได้</title>
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#F7F4EC;--card:#fff;--ink:#1B1E2E;--mute:#7A7F93;--line:#E6E1D6;--ox:#3B6FE0;--sel:#DCE6FB;--cur:#F2B233;--ok:#2E9E6B;--bad:#E0533B}
+:root{--bg:#F7F4EC;--card:#fff;--ink:#1B1E2E;--mute:#7A7F93;--line:#E6E1D6;--ox:#3B6FE0;--sel:#DCE6FB;--cur:#F2B233;--ok:#2E9E6B;--okbg:#D6F0E3;--bad:#E0533B;--kb:#E9E5DA}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
-main{max-width:560px;margin:0 auto}
-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
-h1{font-size:22px;margin:0;line-height:1.2}
-.sub{color:var(--mute);font-size:14px}
-.stat{display:flex;gap:8px;flex-shrink:0}
-.pill{background:var(--card);border-radius:12px;padding:6px 10px;text-align:center;min-width:58px}
-.pill b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
-.pill span{font-size:11px;color:var(--mute)}
-#board{display:grid;gap:3px;margin:0 auto 12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.c{position:relative;aspect-ratio:1;border-radius:6px;background:var(--card);box-shadow:0 1px 0 var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;text-transform:uppercase;cursor:pointer;transition:background .12s}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"Sukhumvit Set",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ttl{min-width:0}
+h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
+.sub{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:11.5px;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
+.stats{display:flex;gap:6px;flex-shrink:0}
+.pill{background:var(--card);border-radius:11px;padding:4px 8px;text-align:center;min-width:48px}
+.pill b{display:block;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.25}
+.pill span{font-size:10.5px;color:var(--mute)}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 0;min-height:0;overflow:hidden}
+#board{display:grid;gap:3px;touch-action:manipulation}
+.c{position:relative;aspect-ratio:1;border-radius:6px;background:var(--card);box-shadow:inset 0 -2px 0 var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;transition:background .12s,transform .12s}
 .c.x{background:transparent;box-shadow:none;cursor:default}
-.c .n{position:absolute;top:2px;left:4px;font-size:9px;font-weight:600;color:var(--mute)}
+.c .n{position:absolute;top:1px;left:3px;font-size:max(8px,.36em);font-weight:600;color:var(--mute);line-height:1.1}
 .c.s{background:var(--sel)}
-.c.cur{background:var(--cur)}
-.c.ok{background:#D6F0E3;color:#1D6B48}
+.c.cur{background:var(--cur);transform:scale(1.04)}
+.c.ok{background:var(--okbg);color:#1D6B48}
 .c.bad{color:var(--bad)}
-.c.hint{text-decoration:underline dotted var(--mute)}
-.clue{position:sticky;top:8px;z-index:2;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.clue .t{flex:1;min-width:0}
-.clue .d{font-size:12px;opacity:.7}
-.clue .m{font-size:17px;font-weight:600}
-.clue .lv{font-size:11px;background:rgba(255,255,255,.15);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
-.nav{background:none;border:0;color:#fff;font-size:22px;padding:4px 6px;cursor:pointer}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-button.b{flex:1;min-width:96px;border:0;border-radius:12px;padding:11px 8px;font:inherit;font-size:14px;font-weight:600;background:var(--card);color:var(--ink);cursor:pointer}
-button.b:active{transform:scale(.97)}
-button.b.p{background:var(--ox);color:#fff}
-.lists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.lists h2{font-size:14px;margin:0 0 6px;color:var(--mute)}
-.lists ol{list-style:none;margin:0;padding:0}
-.lists li{background:var(--card);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:13.5px;cursor:pointer}
-.lists li.on{outline:2px solid var(--ox)}
-.lists li.done{color:var(--ok);text-decoration:line-through;text-decoration-color:rgba(46,158,107,.5)}
-.lists li b{margin-right:4px}
-.lists .lv{font-size:10px;background:var(--bg);color:var(--mute);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px}
-#kb{position:fixed;opacity:0;pointer-events:none;top:0;left:0;width:1px;height:1px;font-size:16px}
-.modal{position:fixed;inset:0;background:rgba(27,30,46,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.c.hint .v{text-decoration:underline 2px dotted var(--mute);text-underline-offset:3px}
+.c.pop{animation:pop .3s ease}
+@keyframes pop{50%{transform:scale(1.15)}}
+.c.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#dock{flex-shrink:0;background:var(--bg);padding:6px 0 max(8px,env(safe-area-inset-bottom))}
+.clue{background:var(--ink);color:#fff;border-radius:14px;padding:8px 4px;display:flex;align-items:center;gap:4px;margin-bottom:8px;cursor:pointer}
+.clue .t{flex:1;min-width:0;text-align:center}
+.clue .d{font-size:11.5px;opacity:.65}
+.clue .m{font-size:16.5px;font-weight:600;line-height:1.3}
+.lv{font-size:10.5px;background:rgba(255,255,255,.16);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;font-weight:600}
+.nav{background:none;border:0;color:#fff;font-size:26px;width:38px;height:38px;cursor:pointer;flex-shrink:0}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.tool{border:0;border-radius:11px;padding:8px 2px;font:inherit;font-size:12.5px;font-weight:600;background:var(--card);color:var(--ink);cursor:pointer}
+.tool:active,.k:active{transform:scale(.95)}
+.kb{display:flex;flex-direction:column;gap:8px}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;min-height:58px;align-content:center}
+.tile{position:relative;width:50px;height:54px;border:0;border-radius:9px;background:linear-gradient(#FFF8E6,#F6E7BF);box-shadow:0 3px 0 #D8C28A,0 4px 8px rgba(27,30,46,.08);font:700 24px "IBM Plex Sans Thai",-apple-system,system-ui,sans-serif;color:#3A2E12;cursor:pointer;padding:0;transition:transform .12s,opacity .15s}
+.tile small{position:absolute;right:5px;bottom:3px;font-size:10px;font-weight:600;color:#9C8650}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 #D8C28A}
+.tile.used{opacity:.18;transform:scale(.9);pointer-events:none;box-shadow:none}
+.trayctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.trayctl button{border:0;border-radius:11px;height:42px;font:600 14px "IBM Plex Sans Thai",system-ui,sans-serif;background:var(--kb);color:var(--ink);cursor:pointer}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:44px;height:48px;border:0;border-radius:8px;background:var(--card);box-shadow:0 1px 0 var(--line);font:600 17px "IBM Plex Sans Thai",-apple-system,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:0}
+.k.w{max-width:66px;flex:1.5;font-size:14px;background:var(--kb)}
+.modal{position:fixed;inset:0;background:rgba(27,30,46,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.modal.center{align-items:center;padding:18px}
 .modal.on{display:flex}
-.box{background:var(--card);border-radius:20px;padding:22px;max-width:380px;width:100%;text-align:center}
-.box h3{margin:6px 0 4px;font-size:22px}
-.box .big{font-size:46px}
-.box ul{text-align:left;padding-left:18px;margin:12px 0;font-size:14px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:82vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+.box{background:var(--card);border-radius:22px;padding:20px;max-width:380px;width:100%;text-align:center;max-height:92vh;overflow:auto}
+.sheet h2{font-size:15px;margin:10px 0 6px;color:var(--mute)}
+.sheet ol{list-style:none;margin:0;padding:0}
+.sheet li{border-radius:10px;padding:9px 10px;margin-bottom:5px;background:var(--bg);font-size:14.5px;cursor:pointer}
+.sheet li.on{outline:2px solid var(--ox)}
+.sheet li.done{color:var(--ok);background:var(--okbg)}
+.sheet li .lv,.box .lv{background:var(--line);color:var(--mute)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+.btn{border:0;border-radius:13px;padding:12px 8px;font:inherit;font-weight:600;font-size:15px;background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.p{background:var(--ox);color:#fff}
+.btn.line{background:#06C755;color:#fff}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}
+.stars{font-size:38px;letter-spacing:4px}
+.box h3{margin:4px 0 2px;font-size:22px}
+.score{margin:8px 0 2px}.score b{font-size:46px;color:var(--ox);font-variant-numeric:tabular-nums}.score span{margin-left:6px;color:var(--mute)}
+.brk{width:100%;font-size:13.5px;border-collapse:collapse;margin:6px 0 8px}.brk td{padding:3px 0;text-align:left}.brk td:last-child{text-align:right;font-weight:700}
+.brk tr.neg td:last-child{color:var(--bad)}
+.newb{background:#FFF6DD;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:14px;animation:pin .5s ease}
+@keyframes pin{0%{transform:scale(.6);opacity:0}80%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.lvbar{margin:10px 0}.lvtxt{font-size:12.5px;color:var(--mute);margin-bottom:4px}.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ox),var(--ok));width:0;transition:width 1s ease}
+details{text-align:left;font-size:14px;margin:6px 0 12px}summary{cursor:pointer;color:var(--mute)}
+details ul{padding-left:18px;margin:6px 0}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.bd{background:var(--bg);border-radius:12px;padding:10px 4px;font-size:12px;color:var(--mute)}.bd b{display:block;font-size:28px;filter:grayscale(1);opacity:.35}.bd.on{color:var(--ink);background:#FFF6DD}.bd.on b{filter:none;opacity:1}
+.rules{text-align:left;font-size:14px;margin:10px 0 14px;padding-left:18px}
+.rules li{margin:3px 0}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.on{opacity:1}
-@media (max-width:380px){.lists{grid-template-columns:1fr}}
+.fx{position:fixed;top:-40px;font-size:26px;z-index:20;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
 </head>
 <body>
-<main>
+<div id="app">
   <header>
-    <div>
+    <div class="ttl">
       <h1>🧩 ครอสเวิร์ด</h1>
       <div class="sub" id="sub">คำที่จำได้แล้ว</div>
+      <span class="chip" id="rank">🌱 มือใหม่</span>
     </div>
-    <div class="stat">
+    <div class="stats">
+      <div class="pill"><b id="pts">0</b><span>แต้ม</span></div>
       <div class="pill"><b id="prog">0/0</b><span>คำ</span></div>
       <div class="pill"><b id="time">0:00</b><span>เวลา</span></div>
     </div>
   </header>
 
-  <div class="clue">
-    <button class="nav" id="prev" aria-label="คำก่อนหน้า">‹</button>
-    <div class="t"><div class="d" id="cdir"></div><div class="m" id="cmeaning"></div></div>
-    <button class="nav" id="next" aria-label="คำถัดไป">›</button>
+  <div id="stage"><div id="board"></div></div>
+
+  <div id="dock">
+    <div class="clue" id="clue">
+      <button class="nav" id="prev" aria-label="คำก่อนหน้า">‹</button>
+      <div class="t"><div class="d" id="cdir"></div><div class="m" id="cmeaning"></div></div>
+      <button class="nav" id="next" aria-label="คำถัดไป">›</button>
+    </div>
+    <div class="tools">
+      <button class="tool" id="hint">💡 ใบ้ 1 ตัว</button>
+      <button class="tool" id="say">🔊 ฟังเสียง</button>
+      <button class="tool" id="check">✔︎ ตรวจ</button>
+      <button class="tool" id="menu">☰ คำใบ้</button>
+    </div>
+    <div class="kb" id="kb"></div>
   </div>
+</div>
 
-  <div id="board"></div>
-
-  <div class="tools">
-    <button class="b" id="hint">💡 เฉลย 1 ตัว</button>
-    <button class="b" id="say">🔊 ใบ้เสียง</button>
-    <button class="b" id="check">✔︎ ตรวจ</button>
-    <button class="b p" id="again">🔄 ชุดใหม่</button>
+<div class="modal" id="list"><div class="sheet">
+  <div class="grab"></div>
+  <div class="row2" style="margin-bottom:6px">
+    <button class="btn" id="newset">🔄 ชุดใหม่</button>
+    <button class="btn" id="openprof">🏅 รางวัล</button>
+    <button class="btn" id="openhelp">❓ วิธีเล่น</button>
   </div>
+  <h2>➡️ แนวนอน</h2><ol id="la"></ol>
+  <h2>⬇️ แนวตั้ง</h2><ol id="ld"></ol>
+</div></div>
 
-  <div class="lists">
-    <div><h2>➡️ แนวนอน</h2><ol id="la"></ol></div>
-    <div><h2>⬇️ แนวตั้ง</h2><ol id="ld"></ol></div>
+<div class="modal center" id="intro"><div class="box">
+  <div style="font-size:44px">🧩</div>
+  <h3 id="ititle">ครอสเวิร์ดประจำวัน</h3>
+  <div class="sub" id="isub" style="white-space:normal"></div>
+  <ul class="rules">
+    <li>คำใบ้เป็น<b>ภาษาไทย</b> แตะ<b>ไทล์ตัวอักษร</b>เพื่อเติมคำอังกฤษ (มีตัวหลอกปน)</li>
+    <li>แตะช่องซ้ำเพื่อสลับ แนวนอน ↔ แนวตั้ง</li>
+    <li>ตอบถูก +10 แต้ม + จำนวนตัวอักษร · ใบ้ −5 · ตรวจเจอผิด −2</li>
+    <li>โบนัส: เร็ว ⚡ · ไร้ที่ติ 💎 · โจทย์ประจำวัน 📅</li>
+  </ul>
+  <button class="btn p" id="go" style="width:100%">เริ่มเล่น ▶</button>
+</div></div>
+
+<div class="modal center" id="done"><div class="box">
+  <div class="stars" id="dstars">⭐⭐⭐</div>
+  <h3 id="dtitle">ครบทุกคำแล้ว!</h3>
+  <div class="sub" id="dsum" style="white-space:normal"></div>
+  <div class="score"><b id="dscore">0</b><span>แต้ม</span></div>
+  <table class="brk" id="dbrk"></table>
+  <div id="dbadge"></div>
+  <div class="lvbar"><div class="lvtxt" id="dlv"></div><div class="bar"><i id="dbar"></i></div></div>
+  <details><summary>คำในชุดนี้</summary><ul id="dlist"></ul></details>
+  <div class="row2">
+    <a class="btn line" id="share" target="_blank" rel="noopener">💬 แชร์ใน LINE</a>
+    <button class="btn p" id="again2">🔄 ชุดใหม่</button>
   </div>
-</main>
+</div></div>
 
-<input id="kb" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="next">
-
-<div class="modal" id="done"><div class="box">
-  <div class="big">🎉</div>
-  <h3>ครบทุกคำแล้ว!</h3>
-  <div class="sub" id="dsum"></div>
-  <ul id="dlist"></ul>
-  <button class="b p" id="again2" style="width:100%">🔄 เล่นชุดใหม่</button>
+<div class="modal center" id="prof"><div class="box">
+  <h3>🏅 สะสมรางวัล</h3>
+  <div class="sub" id="psum" style="white-space:normal"></div>
+  <div class="badges" id="pbadges"></div>
+  <button class="btn p" id="pclose" style="width:100%">ปิด</button>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -110,157 +182,328 @@ const Q = new URLSearchParams(location.search);
 const bkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const day = Q.get("d") || bkk();
 const who = Q.get("n") || "";
-let seed = Q.get("s") || day;
+const dayTh = new Date(day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" });
 
-// ---- คำแปล/ระดับ/ประโยค จาก Oxford 3000 ----
+// ---------- ข้อมูลคำ ----------
 const DICT = {};
 try {
-  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: r[5] || "" };
-} catch { /* ออฟไลน์ก็ยังเล่นได้ แต่ไม่มีคำใบ้ไทย */ }
-
-// ---- รายการคำ: จาก LINE (?w=) หรือสุ่มจาก Oxford A1–A2 ----
-let pool = (Q.get("w") || "").split(",").map((s) => s.trim()).filter(usable);
-if (pool.length < 4) {
+  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4] };
+} catch { /* ออฟไลน์: เล่นได้แต่ไม่มีคำใบ้ไทย */ }
+const fromUrl = (k) => (Q.get(k) || "").split(",").map((s) => s.trim()).filter(usable);
+let daily = fromUrl("w");                 // โจทย์ประจำวัน (สรุป LINE เลือกให้ ไม่ซ้ำในรอบ 30 วัน)
+const extra = fromUrl("x");               // คลังเพิ่มสำหรับ "ชุดใหม่"
+if (daily.length < 4) {
   const r = rng(day), easy = Object.keys(DICT).filter((k) => usable(k) && /A1|A2/.test(DICT[k].lv));
-  pool = [...Array(14)].map(() => easy[Math.floor(r() * easy.length)]).filter(Boolean);
+  daily = [...Array(14)].map(() => easy[Math.floor(r() * easy.length)]).filter(Boolean);
 }
-$("sub").textContent = `${who ? who + " · " : ""}คำที่จำได้แล้ว · ${new Date(day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" })}`;
 
-let P, G, entries, cur = 0, pos = 0, hints = 0, t0, tick, solved = new Set();
+// คำที่เคยเล่นในเครื่องนี้ → "ชุดใหม่" เลือกคำที่ยังไม่เคยเล่นก่อน
+const SEEN = "xw:seen";
+const seen = () => JSON.parse(localStorage.getItem(SEEN) || "{}");
+const markSeen = (ws) => { const s = seen(); for (const w of ws) s[clean(w)] = bkk(); localStorage.setItem(SEEN, JSON.stringify(s)); };
+
+let pool = daily, seed = day, P, G, entries, cur = 0, pos = 0, hints = 0, wrongs = 0, t0 = 0, elapsed = 0, tick, solved = new Set(), started = false;
 const KEY = () => `xw:${pool.join(",")}:${seed}`;
+const isDaily = () => seed === day && pool === daily && day === bkk();
 
-function start() {
+function newPool() {
+  const s = seen(), cand = [...new Set([...extra, ...daily].map(clean))];
+  const fresh = cand.filter((w) => !s[w]), old = cand.filter((w) => s[w]).sort((a, b) => s[a].localeCompare(s[b]));
+  const r = rng(Math.random());
+  for (let i = fresh.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [fresh[i], fresh[j]] = [fresh[j], fresh[i]]; }
+  let list = [...fresh, ...old];
+  if (fresh.length < 8) {
+    const lvs = new Set(cand.map((w) => DICT[w]?.lv).filter(Boolean));
+    const more = Object.keys(DICT).filter((k) => usable(k) && (!lvs.size || lvs.has(DICT[k].lv)) && !s[k] && !cand.includes(k));
+    for (let i = more.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [more[i], more[j]] = [more[j], more[i]]; }
+    list = [...fresh, ...more.slice(0, 14 - fresh.length), ...old];
+  }
+  return list.slice(0, 14);
+}
+
+function start(showIntro) {
   P = build(pool, seed, 8);
   entries = P.entries.map((e, i) => ({ ...e, i, cells: [...e.word].map((_, k) => [e.row + (e.dir === "d" ? k : 0), e.col + (e.dir === "a" ? k : 0)]) }));
   G = [...Array(P.rows)].map(() => Array(P.cols).fill(null));
-  for (const e of entries) e.cells.forEach(([r, c], k) => { G[r][c] ??= { ans: e.word[k], val: "", hint: false, of: [] }; G[r][c].of.push(e.i); });
+  for (const e of entries) e.cells.forEach(([r, c], k) => { G[r][c] ??= { ans: e.word[k], val: "", hint: false, bad: false, of: [] }; G[r][c].of.push(e.i); });
   const saved = JSON.parse(localStorage.getItem(KEY()) || "null");
-  if (saved) { saved.v.forEach((row, r) => row.forEach((ch, c) => { if (G[r][c] && ch) G[r][c].val = ch; })); hints = saved.h || 0; }
-  t0 = Date.now() - (saved?.t || 0); solved = new Set(); cur = 0; pos = 0;
+  hints = 0; wrongs = 0; elapsed = 0; t0 = 0; started = false; solved = new Set();
+  if (saved) { saved.v.forEach((row, r) => row.forEach((ch, c) => { if (G[r][c] && ch) G[r][c].val = ch; })); hints = saved.h || 0; wrongs = saved.x || 0; elapsed = saved.t || 0; }
   entries.forEach((e) => isSolved(e) && solved.add(e.i));
-  draw(); lists(); select(entries.findIndex((e) => !solved.has(e.i)) >= 0 ? entries.findIndex((e) => !solved.has(e.i)) : 0, 0);
-  clearInterval(tick); tick = setInterval(timeTxt, 1000); timeTxt();
+  $("sub").textContent = `${who ? who + " · " : ""}${isDaily() ? `โจทย์ประจำวัน ${dayTh}` : "ชุดฝึกเพิ่ม"}`;
+  draw(); lists();
+  requestAnimationFrame(() => draw()); document.fonts?.ready.then(() => draw());
+  const first = entries.findIndex((e) => !solved.has(e.i));
+  select(first >= 0 ? first : 0);
+  clearInterval(tick); tick = setInterval(timeTxt, 500); timeTxt();
+  if (solved.size === entries.length) return finish(true);
+  if (saved) begin();
+  else if (showIntro) {
+    $("ititle").textContent = isDaily() ? "ครอสเวิร์ดประจำวัน" : "ชุดฝึกเพิ่ม";
+    $("isub").textContent = `${entries.length} คำจากคลังที่จำได้แล้ว${lvRange() ? " · " + lvRange() : ""}`;
+    $("intro").classList.add("on");
+  }
 }
-const timeTxt = () => { const s = Math.floor((Date.now() - t0) / 1000); $("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-const save = () => localStorage.setItem(KEY(), JSON.stringify({ v: G.map((r) => r.map((x) => x?.val || "")), h: hints, t: Date.now() - t0 }));
+const lvRange = () => { const l = [...new Set(entries.map((e) => DICT[e.word]?.lv).filter(Boolean))].sort(); return l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0] || ""; };
+const secs = () => Math.floor((elapsed + (t0 ? Date.now() - t0 : 0)) / 1000);
+const timeTxt = () => { const s = secs(); $("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function begin() { started = true; if (!t0 && solved.size < entries.length) t0 = Date.now(); }
+const save = () => localStorage.setItem(KEY(), JSON.stringify({ v: G.map((r) => r.map((x) => x?.val || "")), h: hints, x: wrongs, t: secs() * 1000 }));
 const isSolved = (e) => e.cells.every(([r, c]) => G[r][c].val === G[r][c].ans);
+const locked = (r, c) => G[r][c].of.some((i) => solved.has(i));
 
+// ---------- วาด ----------
 function draw() {
-  const b = $("board"), w = Math.min(46, Math.floor((Math.min(innerWidth, 560) - 28 - (P.cols - 1) * 3) / P.cols));
+  const st = $("stage"), b = $("board");
+  const availW = Math.min(innerWidth, 520) - 24, availH = Math.max(150, innerHeight - document.querySelector("header").getBoundingClientRect().bottom - $("dock").offsetHeight - 28);
+  const w = Math.max(22, Math.min(52, Math.floor((availW - (P.cols - 1) * 3) / P.cols), Math.floor((availH - (P.rows - 1) * 3) / P.rows)));
   b.style.gridTemplateColumns = `repeat(${P.cols}, ${w}px)`;
-  b.style.fontSize = Math.round(w * 0.5) + "px";
+  b.style.fontSize = Math.round(w * 0.52) + "px";
   b.innerHTML = "";
   const nums = {}; for (const e of entries) nums[e.row + "," + e.col] = e.num;
   for (let r = 0; r < P.rows; r++) for (let c = 0; c < P.cols; c++) {
     const d = document.createElement("div"), x = G[r][c];
-    d.className = "c" + (x ? "" : " x"); d.dataset.r = r; d.dataset.c = c;
+    d.className = "c" + (x ? "" : " x"); d.dataset.k = r + "," + c;
     if (x) { d.innerHTML = (nums[r + "," + c] ? `<span class="n">${nums[r + "," + c]}</span>` : "") + `<span class="v"></span>`; d.onclick = () => tap(r, c); }
     b.appendChild(d);
   }
   paint();
 }
+const cellEl = (r, c) => $("board").querySelector(`[data-k="${r},${c}"]`);
 function paint() {
   const e = entries[cur], on = new Set(e.cells.map(([r, c]) => r + "," + c)), [pr, pc] = e.cells[pos];
   for (const d of $("board").children) {
-    const r = +d.dataset.r, c = +d.dataset.c, x = G[r][c]; if (!x) continue;
+    if (d.classList.contains("x")) continue;
+    const [r, c] = d.dataset.k.split(",").map(Number), x = G[r][c], ok = locked(r, c);
     d.querySelector(".v").textContent = x.val;
-    const ok = x.of.some((i) => solved.has(i));
-    d.className = "c" + (ok ? " ok" : "") + (on.has(r + "," + c) && !ok ? " s" : "") + (r === pr && c === pc ? " cur" : "") + (x.bad ? " bad" : "") + (x.hint ? " hint" : "");
+    d.className = "c" + (ok ? " ok" : "") + (on.has(d.dataset.k) && !ok ? " s" : "") + (r === pr && c === pc && !ok ? " cur" : "") + (x.bad ? " bad" : "") + (x.hint ? " hint" : "");
   }
   $("prog").textContent = `${solved.size}/${entries.length}`;
-  document.querySelectorAll(".lists li").forEach((li) => { li.classList.toggle("on", +li.dataset.i === cur); li.classList.toggle("done", solved.has(+li.dataset.i)); });
+  $("pts").textContent = score().total;
+  renderTray();
+  document.querySelectorAll("#list li[data-i]").forEach((li) => { li.classList.toggle("on", +li.dataset.i === cur); li.classList.toggle("done", solved.has(+li.dataset.i)); });
 }
-const clueTxt = (e) => { const d = DICT[e.word]; return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`; };
+const clueHtml = (e) => { const d = DICT[e.word]; return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`; };
 function lists() {
-  for (const dir of ["a", "d"]) $("l" + dir).innerHTML = entries.filter((e) => e.dir === dir).map((e) => `<li data-i="${e.i}"><b>${e.num}.</b>${clueTxt(e)} <span class="sub">(${e.word.length})</span></li>`).join("");
-  document.querySelectorAll(".lists li").forEach((li) => (li.onclick = () => select(+li.dataset.i, firstEmpty(entries[+li.dataset.i]))));
+  for (const dir of ["a", "d"]) $("l" + dir).innerHTML = entries.filter((e) => e.dir === dir).map((e) => `<li data-i="${e.i}"><b>${e.num}.</b> ${clueHtml(e)} <span class="sub">(${e.word.length})</span></li>`).join("") || `<li class="sub">—</li>`;
+  document.querySelectorAll("#list li[data-i]").forEach((li) => (li.onclick = () => { select(+li.dataset.i); $("list").classList.remove("on"); }));
 }
-const firstEmpty = (e) => Math.max(0, e.cells.findIndex(([r, c]) => !G[r][c].val));
-function select(i, p = 0) {
-  cur = i; pos = Math.min(p, entries[i].word.length - 1);
-  const e = entries[i];
-  $("cdir").textContent = `${e.num} ${e.dir === "a" ? "แนวนอน ➡️" : "แนวตั้ง ⬇️"} · ${e.word.length} ตัวอักษร`;
-  $("cmeaning").innerHTML = clueTxt(e);
-  paint(); focusKb();
+const nextOpen = (e, from) => { for (let k = from; k < e.cells.length; k++) if (!locked(...e.cells[k])) return k; return -1; };
+const firstEmpty = (e) => { const k = e.cells.findIndex(([r, c]) => !G[r][c].val && !locked(r, c)); return k >= 0 ? k : Math.max(0, nextOpen(e, 0)); };
+function select(i, p) {
+  cur = i; const e = entries[i];
+  pos = p ?? firstEmpty(e);
+  $("cdir").textContent = `${e.num} ${e.dir === "a" ? "แนวนอน" : "แนวตั้ง"} · ${e.word.length} ตัวอักษร${solved.has(i) ? " · ✅" : ""}`;
+  $("cmeaning").innerHTML = clueHtml(e);
+  paint();
 }
 function tap(r, c) {
   const here = entries.filter((e) => e.cells.some(([y, x]) => y === r && x === c));
-  const same = here.find((e) => e.i === cur);
-  const e = same && entries[cur].cells[pos][0] === r && entries[cur].cells[pos][1] === c && here.length > 1 ? here.find((x) => x.i !== cur) : same || here[0];
+  const atCursor = entries[cur].cells[pos][0] === r && entries[cur].cells[pos][1] === c;
+  const e = atCursor && here.length > 1 ? here.find((x) => x.i !== cur) : here.find((x) => x.i === cur) || here.find((x) => !solved.has(x.i)) || here[0];
   select(e.i, e.cells.findIndex(([y, x]) => y === r && x === c));
 }
-const focusKb = () => { const k = $("kb"); k.value = ""; k.focus({ preventScroll: true }); };
 
+// ---------- พิมพ์ ----------
 function typeCh(ch) {
-  const e = entries[cur], [r, c] = e.cells[pos], x = G[r][c];
-  if (!x.of.some((i) => solved.has(i))) { x.val = ch; x.bad = false; }
-  afterChange(e);
-  if (pos < e.word.length - 1) pos++;
-  else if (solved.has(e.i)) jumpNext();
+  begin();
+  const e = entries[cur];
+  if (solved.has(e.i)) return jumpNext();
+  // วางที่ช่องว่างถัดไป (ข้ามช่องที่ล็อก/มีตัวอักษรแล้ว) — ถ้าเต็มทุกช่องให้ทับช่องที่เคอร์เซอร์อยู่
+  const emptyFrom = (from) => { for (let k = from; k < e.cells.length; k++) { const [y, z] = e.cells[k]; if (!locked(y, z) && !G[y][z].val) return k; } return -1; };
+  let k = emptyFrom(pos); if (k < 0) k = emptyFrom(0); if (k < 0) k = locked(...e.cells[pos]) ? nextOpen(e, 0) : pos;
+  if (k < 0) return;
+  const [r, c] = e.cells[k], x = G[r][c];
+  x.val = ch; x.bad = false;
+  cellEl(r, c)?.classList.add("pop"); sfx("tap");
+  let n = emptyFrom(k + 1); if (n < 0) n = emptyFrom(0);
+  pos = n >= 0 ? n : k;
+  const full = n < 0;
+  afterChange();
+  if (solved.has(e.i)) { if (solved.size < entries.length) setTimeout(() => jumpNext(), 250); }
+  else if (full) shake(e);
   paint();
 }
 function back() {
-  const e = entries[cur]; let [r, c] = e.cells[pos];
-  if (!G[r][c].val && pos > 0) { pos--; [r, c] = e.cells[pos]; }
-  if (!G[r][c].of.some((i) => solved.has(i))) { G[r][c].val = ""; G[r][c].bad = false; }
-  save(); paint();
+  const e = entries[cur];
+  let k = pos;
+  if (!G[e.cells[k][0]][e.cells[k][1]].val || locked(...e.cells[k])) { k--; while (k >= 0 && locked(...e.cells[k])) k--; }
+  if (k < 0) return;
+  const [r, c] = e.cells[k]; G[r][c].val = ""; G[r][c].bad = false; G[r][c].hint = false; pos = k; save(); paint();
 }
+function shake(e) { sfx("bad"); e.cells.forEach(([r, c]) => { const d = cellEl(r, c); if (!d) return; d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }); }
 function afterChange() {
   for (const e of entries) if (!solved.has(e.i) && isSolved(e)) {
-    solved.add(e.i); speak(e.word); navigator.vibrate?.(30);
-    toast(`✅ ${e.word.toLowerCase()} — ${DICT[e.word]?.th || ""}`);
+    solved.add(e.i); speak(e.word); navigator.vibrate?.(25); sfx("ok");
+    toast(`✅ ${e.word.toLowerCase()} — ${DICT[e.word]?.th || ""}  +${10 + e.word.length}`);
     if (solved.size === entries.length) finish();
   }
   save();
 }
 function jumpNext(dirn = 1) {
-  for (let k = 1; k <= entries.length; k++) { const i = (cur + dirn * k + entries.length) % entries.length; if (!solved.has(i) || solved.size === entries.length) return select(i, firstEmpty(entries[i])); }
+  for (let k = 1; k <= entries.length; k++) { const i = (cur + dirn * k + entries.length) % entries.length; if (!solved.has(i)) return select(i); }
+  select((cur + dirn + entries.length) % entries.length);
 }
 
-$("kb").addEventListener("beforeinput", (ev) => {
-  ev.preventDefault();
-  if (ev.inputType === "deleteContentBackward") return back();
-  const s = (ev.data || "").toUpperCase().replace(/[^A-Z]/g, "");
-  for (const ch of s) typeCh(ch);
-});
-$("kb").addEventListener("input", () => { const k = $("kb"), s = k.value.toUpperCase().replace(/[^A-Z]/g, ""); k.value = ""; for (const ch of s) typeCh(ch); });
+// ตัวอักษรสำเร็จรูป (Letter tiles): ตัวอักษรของคำที่เลือก สลับตำแหน่ง + ตัวหลอก 2 ตัว → แตะเพื่อวาง
+const PTS = { A: 1, E: 1, I: 1, O: 1, U: 1, L: 1, N: 1, S: 1, T: 1, R: 1, D: 2, G: 2, B: 3, C: 3, M: 3, P: 3, F: 4, H: 4, V: 4, W: 4, Y: 4, K: 5, J: 8, X: 8, Q: 10, Z: 10 };
+let TRAY = { key: "", tiles: [] }, shuffleN = 0;
+function makeTray(e) {
+  const open = e.cells.map(([r, c], k) => (locked(r, c) ? null : G[r][c].ans)).filter(Boolean);
+  const r = rng(`${seed}:${e.i}:${shuffleN}`), AZ = "EARIOTNSLCUDPMHGBFYWKV";
+  const decoys = []; while (decoys.length < Math.min(2, Math.max(1, 9 - open.length))) { const ch = AZ[Math.floor(r() * AZ.length)]; if (!open.includes(ch) && !decoys.includes(ch)) decoys.push(ch); }
+  const t = [...open, ...decoys].map((ch, i) => ({ ch, id: i }));
+  for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+  return t;
+}
+function renderTray() {
+  const e = entries[cur], key = `${e.i}:${shuffleN}:${[...solved].join()}`;
+  if (TRAY.key !== key) TRAY = { key, tiles: makeTray(e) };
+  // ช่องที่กรอกแล้ว (ไม่ล็อก) ในคำนี้ → ใช้ไทล์ตัวนั้นไป
+  const placed = e.cells.filter(([r, c]) => !locked(r, c) && G[r][c].val).map(([r, c]) => G[r][c].val);
+  const used = new Set();
+  for (const ch of placed) { const t = TRAY.tiles.find((x) => x.ch === ch && !used.has(x.id)); if (t) used.add(t.id); }
+  $("tray").innerHTML = solved.has(e.i)
+    ? `<div class="sub">✅ คำนี้ถูกแล้ว — แตะ "ถัดไป"</div>`
+    : TRAY.tiles.map((t) => `<button class="tile${used.has(t.id) ? " used" : ""}" data-ch="${t.ch}">${t.ch}<small>${PTS[t.ch] || 1}</small></button>`).join("");
+}
+$("kb").innerHTML = `<div class="tray" id="tray"></div><div class="trayctl"><button id="shuf">⟲ สลับไทล์</button><button id="del">⌫ ลบ</button><button id="nxt">ถัดไป ›</button></div>`;
+$("tray").addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".tile"); if (!t) return; ev.preventDefault(); typeCh(t.dataset.ch); });
+$("shuf").onclick = () => { shuffleN++; renderTray(); sfx("tap"); };
+$("del").onclick = () => back();
+$("nxt").onclick = () => jumpNext();
 document.addEventListener("keydown", (ev) => {
-  if (ev.target !== $("kb") && ev.target !== document.body) return;
+  if (document.querySelector(".modal.on")) return;
   const e = entries[cur];
-  if (ev.key === "ArrowRight" || ev.key === "ArrowDown") { ev.preventDefault(); if (pos < e.word.length - 1) { pos++; paint(); } }
+  if (/^[a-z]$/i.test(ev.key) && !ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); typeCh(ev.key.toUpperCase()); }
+  else if (ev.key === "Backspace") { ev.preventDefault(); back(); }
+  else if (ev.key === "ArrowRight" || ev.key === "ArrowDown") { ev.preventDefault(); if (pos < e.word.length - 1) { pos++; paint(); } }
   else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") { ev.preventDefault(); if (pos > 0) { pos--; paint(); } }
   else if (ev.key === "Enter" || ev.key === "Tab") { ev.preventDefault(); jumpNext(ev.shiftKey ? -1 : 1); }
 });
 
-$("prev").onclick = () => jumpNext(-1);
-$("next").onclick = () => jumpNext(1);
+$("prev").onclick = (ev) => { ev.stopPropagation(); jumpNext(-1); };
+$("next").onclick = (ev) => { ev.stopPropagation(); jumpNext(1); };
+$("clue").onclick = () => $("list").classList.add("on");
+$("menu").onclick = () => $("list").classList.add("on");
+document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (ev) => { if (ev.target === m && m.id !== "done" && m.id !== "intro") m.classList.remove("on"); }));
 $("hint").onclick = () => {
   const e = entries[cur], k = e.cells.findIndex(([r, c]) => G[r][c].val !== G[r][c].ans);
   if (k < 0) return toast("คำนี้ถูกครบแล้ว");
+  begin();
   const [r, c] = e.cells[k]; G[r][c].val = G[r][c].ans; G[r][c].hint = true; G[r][c].bad = false; hints++;
-  pos = Math.min(k + 1, e.word.length - 1); afterChange(e); paint();
+  const n = nextOpen(e, k + 1); pos = n >= 0 ? n : k;
+  toast("💡 ใบ้ 1 ตัว (−5 แต้ม)"); afterChange(); paint();
 };
-$("say").onclick = () => { speak(entries[cur].word); focusKb(); };
+$("say").onclick = () => speak(entries[cur].word);
 $("check").onclick = () => {
   let n = 0;
-  for (const row of G) for (const x of row) if (x && x.val && x.val !== x.ans) { x.bad = true; n++; }
-  toast(n ? `มีตัวอักษรผิด ${n} ช่อง (สีแดง)` : "ยังไม่มีตัวที่ผิด 👍"); paint();
+  for (const row of G) for (const x of row) if (x && x.val && x.val !== x.ans && !x.bad) { x.bad = true; n++; }
+  wrongs += n; save();
+  if (n) sfx("bad");
+  toast(n ? `❌ ผิด ${n} ช่อง (−${n * 2} แต้ม)` : "👍 ยังไม่มีตัวที่ผิด"); paint();
 };
-const again = () => { $("done").classList.remove("on"); seed = String(Math.floor(Math.random() * 1e9)); hints = 0; start(); };
-$("again").onclick = again; $("again2").onclick = again;
+const again = () => { ["done", "list"].forEach((m) => $(m).classList.remove("on")); pool = newPool(); seed = String(Math.floor(Math.random() * 1e9)); start(true); };
+$("newset").onclick = again; $("again2").onclick = again;
+$("go").onclick = () => { $("intro").classList.remove("on"); begin(); sfx("tap"); };
+$("openhelp").onclick = () => { $("list").classList.remove("on"); $("intro").classList.add("on"); };
 
-function finish() {
-  clearInterval(tick);
-  $("dsum").textContent = `ใช้เวลา ${$("time").textContent} · ใบ้ ${hints} ครั้ง`;
-  $("dlist").innerHTML = entries.map((e) => `<li><b>${e.word.toLowerCase()}</b> — ${DICT[e.word]?.th || ""}</li>`).join("");
-  setTimeout(() => $("done").classList.add("on"), 500);
+// ---------- คะแนน & รางวัล ----------
+function score(final = false) {
+  const words = entries.filter((e) => solved.has(e.i)).reduce((a, e) => a + 10 + e.word.length, 0);
+  const rows = [[`คำที่ตอบได้ ${solved.size} คำ`, words]];
+  if (final) {
+    const s = secs();
+    if (s <= 120) rows.push(["⚡ เร็วมาก (≤ 2 นาที)", 30]); else if (s <= 300) rows.push(["⏱️ เร็ว (≤ 5 นาที)", 15]);
+    if (!hints && !wrongs) rows.push(["💎 ไร้ที่ติ (ไม่ใบ้ ไม่ผิด)", 25]);
+    if (isDaily()) rows.push(["📅 โจทย์ประจำวัน", 20]);
+  }
+  if (hints) rows.push([`💡 ใบ้ ${hints} ครั้ง`, -5 * hints]);
+  if (wrongs) rows.push([`❌ ผิด ${wrongs} ช่อง`, -2 * wrongs]);
+  return { rows, total: Math.max(0, rows.reduce((a, r) => a + r[1], 0)) };
 }
-function speak(w) {
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w.toLowerCase()); u.lang = "en-US"; u.rate = 0.9; speechSynthesis.speak(u); } catch {}
+const stars = () => (hints === 0 && wrongs === 0 ? 3 : hints <= 2 ? 2 : 1);
+const RANKS = [[0, "🌱 มือใหม่"], [200, "🔤 นักเดาคำ"], [500, "🧩 นักไขปริศนา"], [1000, "🎯 เซียนครอสเวิร์ด"], [2000, "👑 ปรมาจารย์คำศัพท์"], [4000, "🌟 ตำนาน"]];
+const rankOf = (p) => { let i = 0; while (i + 1 < RANKS.length && p >= RANKS[i + 1][0]) i++; return i; };
+const BADGES = [
+  ["first", "🧩", "เคลียร์ชุดแรก", (pr) => pr.clears >= 1],
+  ["perfect", "💎", "ไร้ที่ติ", (pr) => pr.perfect >= 1],
+  ["fast", "⚡", "จบใน 2 นาที", (pr) => pr.fast >= 1],
+  ["d3", "🔥", "รายวัน 3 วันติด", (pr) => pr.bestStreak >= 3],
+  ["d7", "🏆", "รายวัน 7 วันติด", (pr) => pr.bestStreak >= 7],
+  ["c10", "📚", "เคลียร์ 10 ชุด", (pr) => pr.clears >= 10],
+  ["c30", "🎓", "เคลียร์ 30 ชุด", (pr) => pr.clears >= 30],
+  ["p1000", "💯", "สะสม 1,000 แต้ม", (pr) => pr.points >= 1000],
+  ["night", "🌙", "เล่นหลัง 3 ทุ่ม", (pr) => pr.night >= 1],
+];
+const PKEY = "xw:profile";
+const loadP = () => ({ points: 0, clears: 0, perfect: 0, fast: 0, night: 0, days: [], bestStreak: 0, badges: [], ...JSON.parse(localStorage.getItem(PKEY) || "{}") });
+function dayStreak(days) { const set = new Set(days); let n = 0; const d = new Date(bkk() + "T00:00:00Z"); if (!set.has(bkk())) d.setUTCDate(d.getUTCDate() - 1); while (set.has(d.toISOString().slice(0, 10))) { n++; d.setUTCDate(d.getUTCDate() - 1); } return n; }
+function showRank() { const pr = loadP(); $("rank").textContent = `${RANKS[rankOf(pr.points)][1]} · ${pr.points.toLocaleString()} แต้ม ›`; }
+
+function finish(reopen = false) {
+  if (t0) { elapsed += Date.now() - t0; t0 = 0; }
+  clearInterval(tick); timeTxt();
+  const sc = score(true), st = stars(), sec = secs(), doneKey = "xw:done:" + KEY();
+  const already = !!localStorage.getItem(doneKey);
+  const pr = loadP(), oldRank = rankOf(pr.points);
+  if (!already) {
+    pr.points += sc.total; pr.clears++; if (st === 3) pr.perfect++; if (sec <= 120) pr.fast++; if (new Date().getHours() >= 21) pr.night++;
+    if (isDaily() && !pr.days.includes(day)) pr.days.push(day);
+    pr.bestStreak = Math.max(pr.bestStreak, dayStreak(pr.days));
+    localStorage.setItem(doneKey, JSON.stringify({ score: sc.total, st, sec }));
+    markSeen(entries.map((e) => e.word));
+  }
+  const fresh = BADGES.filter(([id, , , ok]) => !pr.badges.includes(id) && ok(pr));
+  pr.badges.push(...fresh.map((b) => b[0])); localStorage.setItem(PKEY, JSON.stringify(pr));
+  $("dstars").textContent = "⭐".repeat(st) + "☆".repeat(3 - st);
+  $("dtitle").textContent = st === 3 ? "สุดยอด! ไร้ที่ติ" : st === 2 ? "เยี่ยมมาก!" : "เคลียร์แล้ว!";
+  $("dsum").textContent = `ใช้เวลา ${$("time").textContent} นาที · ใบ้ ${hints} ครั้ง${already ? " · ชุดนี้นับแต้มไปแล้ว" : ""}`;
+  $("dscore").textContent = sc.total;
+  $("dbrk").innerHTML = sc.rows.map(([k, v]) => `<tr class="${v < 0 ? "neg" : ""}"><td>${k}</td><td>${v > 0 ? "+" : ""}${v}</td></tr>`).join("");
+  const ri = rankOf(pr.points), next = RANKS[ri + 1];
+  $("dbadge").innerHTML = (ri > oldRank ? `<div class="newb">🎖️ เลื่อนขั้นเป็น <b>${RANKS[ri][1]}</b></div>` : "") + fresh.map(([, ic, name]) => `<div class="newb">${ic} ได้รางวัลใหม่: <b>${name}</b></div>`).join("");
+  $("dlv").textContent = next ? `${RANKS[ri][1]} · สะสม ${pr.points.toLocaleString()} · อีก ${(next[0] - pr.points).toLocaleString()} แต้มถึง ${next[1]}` : `${RANKS[ri][1]} · ขั้นสูงสุดแล้ว`;
+  $("dlist").innerHTML = entries.map((e) => `<li><b>${e.word.toLowerCase()}</b> — ${DICT[e.word]?.th || ""} <span class="lv">${DICT[e.word]?.lv || ""}</span></li>`).join("");
+  const link = isDaily() ? location.href : location.href.split("?")[0];
+  const txt = `🧩 ครอสเวิร์ดคำที่จำได้ · ${dayTh}\n${"⭐".repeat(st)} ${sc.total} แต้ม · ${$("time").textContent} นาที · ใบ้ ${hints}\n${RANKS[ri][1]} (สะสม ${pr.points.toLocaleString()})\n${isDaily() ? "เล่นชุดเดียวกัน 👉 " : "มาเล่นด้วยกัน 👉 "}${link}`;
+  $("share").href = "https://line.me/R/share?text=" + encodeURIComponent(txt);
+  setTimeout(() => {
+    $("done").classList.add("on");
+    requestAnimationFrame(() => ($("dbar").style.width = next ? `${Math.round(((pr.points - RANKS[ri][0]) / (next[0] - RANKS[ri][0])) * 100)}%` : "100%"));
+    if (!reopen) { confetti(st); sfx("win"); }
+  }, reopen ? 0 : 600);
+  showRank();
 }
-let tt; function toast(s) { const t = $("toast"); t.textContent = s; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1800); }
+function confetti(st) {
+  const set = st === 3 ? ["⭐", "💎", "🎉", "✨"] : ["🎉", "✨", "🎊"];
+  for (let i = 0; i < 30; i++) { const e = document.createElement("div"); e.className = "fx"; e.textContent = set[i % set.length]; e.style.left = Math.random() * 100 + "vw"; e.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; e.style.animationDelay = Math.random() * 0.5 + "s"; document.body.appendChild(e); setTimeout(() => e.remove(), 4000); }
+}
+function profile() {
+  const pr = loadP(), ri = rankOf(pr.points);
+  $("psum").textContent = `${RANKS[ri][1]} · ${pr.points.toLocaleString()} แต้ม · เคลียร์ ${pr.clears} ชุด · รายวันติดกันสูงสุด ${pr.bestStreak} วัน`;
+  $("pbadges").innerHTML = BADGES.map(([id, ic, name]) => `<div class="bd ${pr.badges.includes(id) ? "on" : ""}"><b>${ic}</b>${name}</div>`).join("");
+  $("prof").classList.add("on");
+}
+$("rank").onclick = profile; $("openprof").onclick = () => { $("list").classList.remove("on"); profile(); };
+$("pclose").onclick = () => $("prof").classList.remove("on");
+
+// ---------- เสียง ----------
+let AC;
+function sfx(kind) {
+  try {
+    AC ??= new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { tap: [[660, 0.03]], ok: [[660, 0.08], [880, 0.12]], bad: [[220, 0.12]], win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.25]] }[kind];
+    let t = AC.currentTime;
+    for (const [f, d] of notes) { const o = AC.createOscillator(), g = AC.createGain(); o.type = kind === "bad" ? "square" : "sine"; o.frequency.value = f; g.gain.setValueAtTime(kind === "tap" ? 0.04 : 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); t += d * 0.9; }
+  } catch {}
+}
+function speak(w) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w.toLowerCase()); u.lang = "en-US"; u.rate = 0.9; speechSynthesis.speak(u); } catch {} }
+let tt; function toast(s) { const t = $("toast"); t.textContent = s; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1700); }
 addEventListener("resize", () => P && draw());
-start();
+document.addEventListener("visibilitychange", () => { if (document.hidden && t0) { elapsed += Date.now() - t0; t0 = 0; save(); } else if (!document.hidden && started && solved.size < entries.length) begin(); });
+showRank();
+start(true);
 </script>
 </body>
 </html>
