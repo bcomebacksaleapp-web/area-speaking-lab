@@ -49,11 +49,20 @@ h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .tool{border:0;border-radius:11px;padding:8px 2px;font:inherit;font-size:12.5px;font-weight:600;background:var(--card);color:var(--ink);cursor:pointer}
 .tool:active,.k:active{transform:scale(.95)}
 .kb{display:flex;flex-direction:column;gap:8px}
-.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;min-height:58px;align-content:center}
-.tile{position:relative;width:50px;height:54px;border:0;border-radius:9px;background:linear-gradient(#FFF8E6,#F6E7BF);box-shadow:0 3px 0 #D8C28A,0 4px 8px rgba(27,30,46,.08);font:700 24px "IBM Plex Sans Thai",-apple-system,system-ui,sans-serif;color:#3A2E12;cursor:pointer;padding:0;transition:transform .12s,opacity .15s}
-.tile small{position:absolute;right:5px;bottom:3px;font-size:10px;font-weight:600;color:#9C8650}
-.tile:active{transform:translateY(2px);box-shadow:0 1px 0 #D8C28A}
-.tile.used{opacity:.18;transform:scale(.9);pointer-events:none;box-shadow:none}
+.tray{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,46px);gap:9px 5px;justify-content:safe center;overflow-x:auto;overflow-y:hidden;padding:9px 10px 11px;margin:2px 0 6px;border-radius:12px;background:linear-gradient(#8B5E3C,#6E4528);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -3px 0 rgba(0,0,0,.25),0 2px 6px rgba(27,30,46,.18);scrollbar-width:none}
+.tray::-webkit-scrollbar{display:none}
+.rack{position:relative}.rack::after{content:"";position:absolute;right:0;top:2px;bottom:6px;width:26px;border-radius:0 12px 12px 0;background:linear-gradient(90deg,rgba(110,69,40,0),#6E4528);pointer-events:none;opacity:var(--more,0);transition:opacity .2s}
+.trayhd{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);padding:0 2px}
+.trayhd button{border:0;background:var(--kb);border-radius:8px;padding:3px 10px;font:600 12px "IBM Plex Sans Thai",system-ui;color:var(--ink);cursor:pointer}.trayhd button.on{background:var(--ink);color:#fff}
+/* ไทล์แบบไพ่นกกระจอก: หน้างาช้าง + หลังสีหยก */
+.tile{position:relative;width:32px;height:40px;border:0;border-radius:6px;padding:0;cursor:pointer;
+  background:linear-gradient(160deg,#FFFEF8 0%,#F6F0DF 70%,#ECE3CB 100%);
+  box-shadow:inset 0 0 0 1px rgba(160,140,90,.35),0 3px 0 #EDE4CC,0 6px 0 #2F8A61,0 7px 0 #1E5E41,0 9px 6px rgba(0,0,0,.28);
+  font:700 19px "IBM Plex Sans Thai",-apple-system,system-ui,sans-serif;transition:transform .12s,opacity .15s}
+.tile.r{color:#B3261E}.tile.g{color:#17704A}.tile.b{color:#1D3E8F}
+.tile small{position:absolute;right:3px;bottom:1px;font-size:8px;font-weight:600;color:#A89268}
+.tile:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px rgba(160,140,90,.35),0 2px 0 #EDE4CC,0 3px 0 #2F8A61,0 4px 0 #1E5E41,0 5px 4px rgba(0,0,0,.25)}
+.tile.used{display:none}
 .trayctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .trayctl button{border:0;border-radius:11px;height:42px;font:600 14px "IBM Plex Sans Thai",system-ui,sans-serif;background:var(--kb);color:var(--ink);cursor:pointer}
 .kr{display:flex;gap:5px;justify-content:center}
@@ -144,7 +153,8 @@ details ul{padding-left:18px;margin:6px 0}
   <h3 id="ititle">ครอสเวิร์ดประจำวัน</h3>
   <div class="sub" id="isub" style="white-space:normal"></div>
   <ul class="rules">
-    <li>คำใบ้เป็น<b>ภาษาไทย</b> แตะ<b>ไทล์ตัวอักษร</b>เพื่อเติมคำอังกฤษ (มีตัวหลอกปน)</li>
+    <li>คำใบ้เป็น<b>ภาษาไทย</b> แตะ<b>ไทล์ตัวอักษร</b>เพื่อเติมคำอังกฤษ</li>
+    <li>ไทล์เป็น<b>กองรวมของทั้งกระดาน</b> 1 ไทล์ = 1 ช่อง มีตัวหลอกปน — วางผิดคำ ไทล์จะไม่พอ</li>
     <li>แตะช่องซ้ำเพื่อสลับ แนวนอน ↔ แนวตั้ง</li>
     <li>ตอบถูก +10 แต้ม + จำนวนตัวอักษร · ใบ้ −5 · ตรวจเจอผิด −2</li>
     <li>โบนัส: เร็ว ⚡ · ไร้ที่ติ 💎 · โจทย์ประจำวัน 📅</li>
@@ -307,6 +317,7 @@ function tap(r, c) {
 // ---------- พิมพ์ ----------
 function typeCh(ch) {
   begin();
+  if (!document.querySelector(`.tile[data-ch="${ch}"]:not(.used)`)) { toast(`ไม่มีไทล์ ${ch} เหลือแล้ว`); sfx("bad"); return; }
   const e = entries[cur];
   if (solved.has(e.i)) return jumpNext();
   // วางที่ช่องว่างถัดไป (ข้ามช่องที่ล็อก/มีตัวอักษรแล้ว) — ถ้าเต็มทุกช่องให้ทับช่องที่เคอร์เซอร์อยู่
@@ -347,29 +358,34 @@ function jumpNext(dirn = 1) {
 
 // ตัวอักษรสำเร็จรูป (Letter tiles): ตัวอักษรของคำที่เลือก สลับตำแหน่ง + ตัวหลอก 2 ตัว → แตะเพื่อวาง
 const PTS = { A: 1, E: 1, I: 1, O: 1, U: 1, L: 1, N: 1, S: 1, T: 1, R: 1, D: 2, G: 2, B: 3, C: 3, M: 3, P: 3, F: 4, H: 4, V: 4, W: 4, Y: 4, K: 5, J: 8, X: 8, Q: 10, Z: 10 };
-let TRAY = { key: "", tiles: [] }, shuffleN = 0;
-function makeTray(e) {
-  const open = e.cells.map(([r, c], k) => (locked(r, c) ? null : G[r][c].ans)).filter(Boolean);
-  const r = rng(`${seed}:${e.i}:${shuffleN}`), AZ = "EARIOTNSLCUDPMHGBFYWKV";
-  const decoys = []; while (decoys.length < Math.min(2, Math.max(1, 9 - open.length))) { const ch = AZ[Math.floor(r() * AZ.length)]; if (!open.includes(ch) && !decoys.includes(ch)) decoys.push(ch); }
-  const t = [...open, ...decoys].map((ch, i) => ({ ch, id: i }));
-  for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+let TRAY = { key: "", tiles: [] }, shuffleN = 0, sortAZ = false;
+// ไทล์รวมทั้งกระดาน: 1 ไทล์ต่อ 1 ช่อง (ช่องที่ตัดกันนับครั้งเดียว) + ตัวหลอก → ต้องวางแผนว่าตัวไหนไปคำไหน
+function makeTray() {
+  const r = rng(`${seed}:tray:${shuffleN}`), all = [];
+  for (const row of G) for (const x of row) if (x) all.push(x.ans);
+  const AZ = "EARIOTNSLCUDPMHGBFYWKV", nDecoy = Math.max(3, Math.round(all.length * 0.15));
+  for (let i = 0; i < nDecoy; i++) all.push(AZ[Math.floor(r() * AZ.length)]);
+  const t = all.map((ch, i) => ({ ch, id: i }));
+  if (sortAZ) t.sort((a, b) => a.ch.localeCompare(b.ch));
+  else for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
   return t;
 }
 function renderTray() {
-  const e = entries[cur], key = `${e.i}:${shuffleN}:${[...solved].join()}`;
-  if (TRAY.key !== key) TRAY = { key, tiles: makeTray(e) };
-  // ช่องที่กรอกแล้ว (ไม่ล็อก) ในคำนี้ → ใช้ไทล์ตัวนั้นไป
-  const placed = e.cells.filter(([r, c]) => !locked(r, c) && G[r][c].val).map(([r, c]) => G[r][c].val);
-  const used = new Set();
-  for (const ch of placed) { const t = TRAY.tiles.find((x) => x.ch === ch && !used.has(x.id)); if (t) used.add(t.id); }
-  $("tray").innerHTML = solved.has(e.i)
-    ? `<div class="sub">✅ คำนี้ถูกแล้ว — แตะ "ถัดไป"</div>`
-    : TRAY.tiles.map((t) => `<button class="tile${used.has(t.id) ? " used" : ""}" data-ch="${t.ch}">${t.ch}<small>${PTS[t.ch] || 1}</small></button>`).join("");
+  const key = `${KEY()}:${shuffleN}:${sortAZ}`;
+  if (TRAY.key !== key) TRAY = { key, tiles: makeTray() };
+  // ทุกช่องที่มีตัวอักษรบนกระดาน (รวมคำที่ถูกแล้ว) ใช้ไทล์ตัวนั้นไป 1 ตัว
+  const need = {}; for (const row of G) for (const x of row) if (x?.val) need[x.val] = (need[x.val] || 0) + 1;
+  let left = 0;
+  $("tray").innerHTML = TRAY.tiles.map((t) => { const used = need[t.ch] > 0 && need[t.ch]--; if (!used) left++; return `<button class="tile ${"AEIOU".includes(t.ch) ? "r" : (PTS[t.ch] || 1) <= 2 ? "g" : "b"}${used ? " used" : ""}" data-ch="${t.ch}">${t.ch}<small>${PTS[t.ch] || 1}</small></button>`; }).join("");
+  $("left").textContent = `เหลือ ${left} ไทล์${$("tray").scrollWidth > $("tray").clientWidth + 4 ? " · ปัดซ้าย-ขวาดูเพิ่ม" : ""}`;
+  moreFade();
 }
-$("kb").innerHTML = `<div class="tray" id="tray"></div><div class="trayctl"><button id="shuf">⟲ สลับไทล์</button><button id="del">⌫ ลบ</button><button id="nxt">ถัดไป ›</button></div>`;
+$("kb").innerHTML = `<div class="trayhd"><span id="left"></span><button id="sort">A–Z</button></div><div class="rack" id="rack"><div class="tray" id="tray"></div></div><div class="trayctl"><button id="shuf">⟲ สลับไทล์</button><button id="del">⌫ ลบ</button><button id="nxt">ถัดไป ›</button></div>`;
+function moreFade() { const t = $("tray"); $("rack").style.setProperty("--more", t.scrollLeft + t.clientWidth < t.scrollWidth - 4 ? 1 : 0); }
+$("tray").addEventListener("scroll", moreFade);
 $("tray").addEventListener("pointerdown", (ev) => { const t = ev.target.closest(".tile"); if (!t) return; ev.preventDefault(); typeCh(t.dataset.ch); });
-$("shuf").onclick = () => { shuffleN++; renderTray(); sfx("tap"); };
+$("shuf").onclick = () => { sortAZ = false; shuffleN++; renderTray(); sfx("tap"); $("sort").classList.remove("on"); };
+$("sort").onclick = () => { sortAZ = !sortAZ; $("sort").classList.toggle("on", sortAZ); renderTray(); sfx("tap"); };
 $("del").onclick = () => back();
 $("nxt").onclick = () => jumpNext();
 document.addEventListener("keydown", (ev) => {
