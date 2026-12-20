@@ -45,7 +45,8 @@ async function fitQuota(to, priority) {
   if (out.length < to.length) console.log(`⚠️ โควตาไม่พอ: ส่ง ${out.length}/${to.length} คน (${priority})`);
   return out;
 }
-const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
+const mode = process.env.MODE || "auto";
+if (mode === "quota") { await lineQuota(); process.exit(0); } // ดูโควตาเฉย ๆ ไม่ส่งข้อความ // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
 if (mode === "ping" || mode === "ping-partner" || mode === "ping-all") {
   // ทดสอบ LINE อย่างเดียว ไม่อ่าน Firebase
   const miss0 = ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_USER_ID"].filter((k) => !process.env[k]);
