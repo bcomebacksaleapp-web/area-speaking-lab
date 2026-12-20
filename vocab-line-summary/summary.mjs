@@ -414,6 +414,7 @@ if (fdb && uid && hostSite) {
       console.log(`ครอสเวิร์ด: ${P.entries.length} คำ (${xwImg.words.join(", ")})`);
     }
     const urls = await hostMany({ admin, db: fdb, uid, files, today, site: hostSite });
+    if (!demo) await fdb.doc(`users/${uid}/meta/crosswordLink`).set({ url: xwUrl, date: today, words: xwImg?.n || 0, updatedAt: new Date().toISOString() }); // ให้บอท LINE ส่งลิงก์ล่าสุดได้
     chartUrl = urls[0]; if (xwImg) xwImg.url = urls[1];
     console.log(`รูปกราฟ: ${Math.round(png.length / 1024)} KB → ${chartUrl.replace(/[0-9a-f]{24}/, "…")}`);
   } catch (e) { console.error("ทำรูปไม่สำเร็จ (ยังส่งข้อความปกติ): " + (e.message || e)); }

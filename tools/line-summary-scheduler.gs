@@ -73,11 +73,139 @@ function doPost(e) {
     (body.events || []).forEach((ev) => {
       const id = ev.source && ev.source.userId;
       if (id) seen[id] = { type: ev.type, at: new Date().toISOString() };
+      try { if (ev.replyToken && (ev.type === 'message' || ev.type === 'postback' || ev.type === 'follow')) botReply_(ev); } catch (err) { console.error('bot', err); }
     });
     props.setProperty('LINE_SEEN_USERS', JSON.stringify(seen));
   } catch (err) { console.error(err); }
   return ContentService.createTextOutput('ok');
 }
+
+/* ======================= บอทตอบกลับ (Reply API — ไม่กินโควตา 300/เดือน) =======================
+ * Script Properties ที่ต้องมี (วางเองเท่านั้น):
+ *   LINE_TOKEN = Channel access token ของ Area Lab
+ *   FB_SA      = เนื้อหาไฟล์ service account JSON (อ่าน Firestore)
+ * ค่าที่ไม่ลับ (ตั้งไว้ในโค้ด): UID ผู้เรียน
+ */
+const VOCAB_UID = 'RWERlS23eedrz84UDVHWkaVL1vx2';
+const FS_PROJECT = 'area-lab';
+const GOAL = 10;
+const QUICK = ['📊 สรุปวันนี้', '🧩 เล่นครอสเวิร์ด', '🧠 คำที่จำได้', '❓ ช่วยเหลือ'];
+
+function botReply_(ev) {
+  const raw = ev.type === 'message' && ev.message.type === 'text' ? ev.message.text : ev.type === 'postback' ? ev.postback.data : '';
+  const t = String(raw || '').trim().toLowerCase();
+  let text;
+  if (ev.type === 'follow') text = helpText_(true);
+  else if (/สรุป|วันนี้|ฝึกหรือยัง|ฝึกยัง|stat|summary|รายงาน/.test(t)) text = summaryText_();
+  else if (/เกม|ครอสเวิร์ด|crossword|เล่น|ปริศนา/.test(t)) text = crosswordText_();
+  else if (/จำได้|known|คลังคำ/.test(t)) text = knownText_();
+  else if (/ช่วย|help|เมนู|menu|\?|คำสั่ง/.test(t)) text = helpText_();
+  else if (ev.type === 'message' && ev.message.type !== 'text') text = 'ได้รับแล้ว 👍 ตอนนี้บอทอ่านได้แค่ข้อความตัวอักษรนะ\nพิมพ์ "สรุป" หรือเลือกปุ่มด้านล่างได้เลย';
+  else text = 'สวัสดี 🐷 บอท Area Lab ตอบได้แค่คำสั่งสั้น ๆ นะ\nลองแตะปุ่มด้านล่าง หรือพิมพ์ "ช่วยเหลือ"';
+  lineReply_(ev.replyToken, [{ type: 'text', text: text.slice(0, 4900), quickReply: { items: QUICK.map((l) => ({ type: 'action', action: { type: 'message', label: l, text: l } })) } }]);
+}
+
+function lineReply_(replyToken, messages) {
+  const token = PropertiesService.getScriptProperties().getProperty('LINE_TOKEN');
+  if (!token) throw new Error('ยังไม่ได้ใส่ LINE_TOKEN ใน Script Properties');
+  const r = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/reply', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token },
+    payload: JSON.stringify({ replyToken, messages }),
+  });
+  if (r.getResponseCode() !== 200) console.error('reply', r.getResponseCode(), r.getContentText());
+}
+
+function helpText_(hello) {
+  return (hello ? 'ยินดีต้อนรับสู่ Area Lab 🐷☔\n\n' : '') + [
+    '🤖 คำสั่งที่บอทตอบได้',
+    '📊 "สรุป" — วันนี้ฝึกไปกี่คำ ถึงเป้าหรือยัง + streak',
+    '🧩 "ครอสเวิร์ด" — ลิงก์เกมประจำวัน',
+    '🧠 "คำที่จำได้" — จำนวนคำที่จำได้สะสม',
+    '',
+    '📨 สรุปเต็ม + กราฟ + คลิปเสียง ส่งให้อัตโนมัติทุกคืน 21:30',
+  ].join('\n');
+}
+
+// ---------- Firestore (REST + service account) ----------
+function fsToken_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('fs_token');
+  if (hit) return hit;
+  const sa = JSON.parse(PropertiesService.getScriptProperties().getProperty('FB_SA') || 'null');
+  if (!sa) throw new Error('ยังไม่ได้ใส่ FB_SA ใน Script Properties');
+  const now = Math.floor(Date.now() / 1000), b64 = (o) => Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, '');
+  const unsigned = b64({ alg: 'RS256', typ: 'JWT' }) + '.' + b64({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const sig = Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(unsigned, sa.private_key)).replace(/=+$/, '');
+  const r = JSON.parse(UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: unsigned + '.' + sig } }).getContentText());
+  cache.put('fs_token', r.access_token, 3000);
+  return r.access_token;
+}
+const FS_BASE = () => `https://firestore.googleapis.com/v1/projects/${FS_PROJECT}/databases/(default)/documents/users/${VOCAB_UID}/`;
+function fsVal_(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue; if ('nullValue' in v) return null; if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsVal_);
+  if ('mapValue' in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal_(v.mapValue.fields[k]); return o; }
+  return null;
+}
+const fsObj_ = (doc) => { const o = {}; for (const k in (doc && doc.fields) || {}) o[k] = fsVal_(doc.fields[k]); return o; };
+function fsGet_(path) {
+  const r = UrlFetchApp.fetch(FS_BASE() + path, { headers: { Authorization: 'Bearer ' + fsToken_() }, muteHttpExceptions: true });
+  return r.getResponseCode() === 200 ? fsObj_(JSON.parse(r.getContentText())) : null;
+}
+function fsList_(col, fields) {
+  const out = {}; let page = '';
+  do {
+    const q = `?pageSize=300${fields.map((f) => '&mask.fieldPaths=' + f).join('')}${page ? '&pageToken=' + page : ''}`;
+    const r = JSON.parse(UrlFetchApp.fetch(FS_BASE() + col + q, { headers: { Authorization: 'Bearer ' + fsToken_() } }).getContentText());
+    (r.documents || []).forEach((d) => { out[d.name.split('/').pop()] = fsObj_(d); });
+    page = r.nextPageToken || '';
+  } while (page);
+  return out;
+}
+const bkk_ = (o) => Utilities.formatDate(new Date(Date.now() + (o || 0) * 864e5), 'Asia/Bangkok', 'yyyy-MM-dd');
+const cnt_ = (t) => (t && ((t.we && t.we.length) || (t.w && t.w.length))) || 0;
+
+function summaryText_() {
+  const site = fsList_('vocabDays', ['we', 'w', 'pl', 'ke']), ox = fsList_('oxDays', ['we', 'w', 'pl', 'ke', 'dice']);
+  const today = bkk_(), s = site[today] || {}, x = ox[today] || {};
+  const done = (k) => cnt_(site[k]) > 0 || cnt_(ox[k]) > 0 || (site[k] && site[k].pl > 0) || (ox[k] && ox[k].pl > 0);
+  let streak = 0; for (let o = 0; done(bkk_(-o)); o++) streak++;
+  let prev = 0; if (!streak) for (let o = 1; done(bkk_(-o)); o++) prev++;
+  const n = cnt_(s) + cnt_(x), ke = (s.ke || []).length + (x.ke || []).length;
+  const now = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'HH:mm');
+  const lines = [`📊 สรุปวันนี้ (ถึง ${now} น.)`, ''];
+  if (!n) {
+    lines.push('⏸️ วันนี้ยังไม่ได้ฝึก' + (prev > 1 ? ` — streak เมื่อวาน ${prev} วัน รีบกลับมาต่อ 🔥` : ''));
+  } else {
+    lines.push(`${n >= GOAL ? '✅' : '📈'} ${n} คำ (เป้า ${GOAL})${n >= GOAL ? ' ถึงเป้าแล้ว!' : ` อีก ${GOAL - n} คำถึงเป้า`}`);
+    if (cnt_(s)) lines.push(`🏗️ ศัพท์ก่อสร้าง ${cnt_(s)} คำ`);
+    if (cnt_(x)) lines.push(`📘 Oxford 3000 ${cnt_(x)} คำ${x.dice ? ` · ทอย 🎲 ${x.dice}` : ''}`);
+    if (ke) lines.push(`🧠 จำได้ใหม่วันนี้ ${ke} คำ`);
+    if (streak > 1) lines.push(`🔥 ติดต่อกัน ${streak} วัน`);
+  }
+  lines.push('', '📨 สรุปเต็ม + กราฟ + คลิปเสียง มาตอน 21:30');
+  return lines.join('\n');
+}
+
+function knownText_() {
+  const v = fsGet_('shared/vocab') || {}, known = v.known || {};
+  const keys = Object.keys(known).filter((k) => known[k] && (known[k].v === true || known[k].v === 1));
+  const s = fsList_('vocabDays', ['ke']), x = fsList_('oxDays', ['ke']), today = bkk_();
+  const ke = ((s[today] || {}).ke || []).concat((x[today] || {}).ke || []);
+  return [`🧠 คำที่จำได้สะสม ${keys.length.toLocaleString()} คำ`, ke.length ? `✓ วันนี้จำได้ใหม่ ${ke.length} คำ: ${ke.slice(0, 10).join(', ')}${ke.length > 10 ? ' …' : ''}` : '✓ วันนี้ยังไม่มีคำใหม่', '', '📊 แยกตามระดับ A1–B2 ดูในสรุป 21:30 หรือแท็บ "จำได้แล้ว" ในแอป Oxford'].join('\n');
+}
+
+function crosswordText_() {
+  const link = fsGet_('meta/crosswordLink');
+  const base = 'https://bcomebacksaleapp-web.github.io/area-speaking-lab/crossword/';
+  if (link && link.url) return `🧩 ครอสเวิร์ดประจำวัน ${link.date || ''}\n${link.words ? link.words + ' คำจากคลังที่จำได้แล้ว\n' : ''}แตะเล่นเลย 👇\n${link.url}`;
+  return `🧩 ครอสเวิร์ด (ชุดฝึก A1–A2)\nแตะเล่นเลย 👇\n${base}`;
+}
+
+/** ทดสอบบอทใน Apps Script (ไม่ส่ง LINE): ดูผลใน Execution log */
+function testBot() { console.log(summaryText_()); console.log('----'); console.log(knownText_()); console.log('----'); console.log(crosswordText_()); }
 
 /** ดู userId ที่บอทได้รับ (คนที่ทักบอทล่าสุดอยู่บนสุด) */
 function showLineUsers() {
