@@ -1,9 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 // สรุปการฝึกศัพท์ "วันนี้" (เวลาไทย) ส่ง LINE ให้แฟน (และตัวเองถ้าใส่ LINE_USER_ID)
 // อ่านจาก Firestore: users/{uid}/vocabDays (SITE VOCAB), users/{uid}/oxDays (Oxford 3000 Dice)
 // รันโดย GitHub Actions ทุกวัน ~21:30 น. ค่าลับทั้งหมดอยู่ใน GitHub Secrets ไม่อยู่ในโค้ด
 import admin from "firebase-admin";
-import { bundle, host, fetchClips, fetchWordRecs, pruneCloud, demoFiles, tmp } from "./audio.mjs";
+import { progressPng } from "./chart.mjs";
+import { bundle, host, hostMany, fetchClips, fetchWordRecs, pruneCloud, demoFiles, tmp } from "./audio.mjs";
 
 
 // ---- บันทึกประวัติการส่งทุกครั้ง: users/{uid}/lineLog (ทุกโหมด รวม ping/test/demo) ----
@@ -364,6 +366,34 @@ if (total === 0 && !(voice && voice.day === today)) {
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
+// ---- bubble ④ รูปกราฟ 7 วัน + ⑤ การ์ดปุ่มเข้าแอป (ส่งในครั้งเดียวกัน ไม่เสียโควตาเพิ่ม) ----
+let chartUrl = null;
+if (fdb && uid && hostSite) {
+  try {
+    const days = [...Array(7)].map((_, i) => { const k = bkk(i - 6); return { day: k, site: count(site[k]), ox: count(ox[k]) }; });
+    const png = progressPng({
+      name: process.env.LEARNER_NAME || "PP", days, goal,
+      stats: { today: total, streak, known: knownAll.length, voiceSec: voice && voice.day === today ? voice.sec : 0 },
+      levels: byLv,
+    });
+    const f = join(tmp(), "progress.png"); writeFileSync(f, png);
+    [chartUrl] = await hostMany({ admin, db: fdb, uid, files: [{ file: f, ext: "png" }], today, site: hostSite });
+    console.log(`รูปกราฟ: ${Math.round(png.length / 1024)} KB → ${chartUrl.replace(/[0-9a-f]{24}/, "…")}`);
+  } catch (e) { console.error("ทำรูปกราฟไม่สำเร็จ (ยังส่งข้อความปกติ): " + (e.message || e)); }
+}
+const APP = "https://bcomebacksaleapp-web.github.io/area-speaking-lab/";
+const ob = (u) => { const [a, h] = u.split("#"); return a + (a.includes("?") ? "&" : "?") + "openExternalBrowser=1" + (h ? "#" + h : ""); };
+const btn = (label, uri, color) => ({ type: "button", style: "primary", height: "sm", color, action: { type: "uri", label, uri: ob(uri) } });
+const flex = {
+  type: "flex", altText: "เปิดแอปฝึกต่อ",
+  contents: { type: "bubble", size: "kilo",
+    body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "16px", contents: [
+      { type: "text", text: "ฝึกต่อพรุ่งนี้ 👇", weight: "bold", size: "md", color: "#1B1E2E" },
+      { type: "text", text: `เป้าวันละ ${goal} คำ${streak > 0 ? ` · ต่อ streak วันที่ ${streak + (practiced(today) ? 1 : 0)}` : ""}`, size: "xs", color: "#7A7F93", wrap: true },
+      { type: "box", layout: "horizontal", spacing: "sm", margin: "md", contents: [btn("📘 Oxford", APP + "oxford3000/", "#3B6FE0"), btn("🏗️ ศัพท์งาน", APP + "site-vocab/", "#E0A21F")] },
+      { type: "box", layout: "horizontal", spacing: "sm", contents: [btn("🗣️ ฝึกพูด", APP, "#8A5CD6"), btn("📈 ภาพรวม", APP + "#tab=progress", "#2E9E6B")] },
+    ] } },
+};
 let targets = mode === "test" || demo || noPartner ? [process.env.LINE_USER_ID] : to;
 // สรุปจริง: แฟนมาก่อน (จุดประสงค์หลัก); ทดสอบ/เดโม = ข้อความรอง
 if (!(mode === "test" || demo)) targets = [...targets].sort((a) => (a === process.env.LINE_PARTNER_USER_ID ? -1 : 1));
@@ -375,9 +405,11 @@ const res = await fetch(url, {
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
   body: JSON.stringify({ to: targets.length > 1 ? targets : targets[0], messages: [
     { type: "text", text: demo ? "🎬 ตัวอย่าง (ข้อมูลสมมติ)\n" + text : mode === "test" ? "🧪 ทดสอบ (ส่งถึงคุณคนเดียว)\n" + text : text },
+    ...(chartUrl ? [{ type: "image", originalContentUrl: chartUrl, previewImageUrl: chartUrl }] : []),
     ...(voice && voice.parts?.some((x) => x.label) ? [{ type: "text", text: (`🎧 ในคลิปเสียง (${mmss(voice.sec)})${voice.day !== today ? ` · คลิปวันที่ ${voice.day}` : ""}\n` + voice.parts.map((x, i) => `${i + 1}. [${mmss(x.start)}] ${x.label}`).join("\n")).slice(0, 4900) }] : []),
     ...(voice ? [{ type: "audio", originalContentUrl: voice.url, duration: voice.durationMs }] : []),
-  ] }),
+    flex,
+  ].slice(0, 5) }),
 });
 const body = await res.text();
 if (!res.ok) { console.error(`LINE ส่งไม่สำเร็จ ${res.status}: ${body}`); process.exit(1); }

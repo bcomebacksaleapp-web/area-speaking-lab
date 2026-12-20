@@ -62,32 +62,38 @@ async function api(tok, method, url, body, raw) {
 }
 
 /** upload `file` to Firebase Hosting keeping the last KEEP_DAYS days of files listed in the manifest doc */
-export async function host({ admin, db, uid, file, today, site }) {
+export async function host(o) { return (await hostMany({ ...o, files: [{ file: o.file, ext: "m4a" }] }))[0]; }
+/** upload several files [{file, ext}] in ONE Hosting release → https URLs (same order) */
+export async function hostMany({ admin, db, uid, files: list, today, site }) {
   const tok = await token(admin);
-  const gz = gzipSync(readFileSync(file), { level: 9 });
-  const hash = createHash("sha256").update(gz).digest("hex");
-  const path = `/a/${today}-${randomBytes(12).toString("hex")}.m4a`;
   const ref = db.doc(`users/${uid}/meta/lineAudio`);
   const man = (await ref.get()).data()?.files ?? {};
   const cut = new Date(Date.now() + 7 * 3600e3 - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
-  const files = { [path]: hash };
+  const files = {}, blobs = {}, paths = [];
+  for (const it of list) {
+    const gz = gzipSync(readFileSync(it.file), { level: 9 });
+    const hash = createHash("sha256").update(gz).digest("hex");
+    const path = `/a/${today}-${randomBytes(12).toString("hex")}.${it.ext}`;
+    files[path] = hash; blobs[hash] = gz; paths.push(path);
+  }
   for (const [p, v] of Object.entries(man)) if (v.date >= cut) files[p] = v.hash;
-
   const ver = await api(tok, "POST", `${API}/sites/${site}/versions`, {
-    config: { headers: [{ glob: "/a/**", headers: { "Content-Type": "audio/mp4", "Cache-Control": "public, max-age=2592000", "X-Robots-Tag": "noindex" } }] },
+    config: { headers: [
+      { glob: "/a/**", headers: { "Cache-Control": "public, max-age=2592000", "X-Robots-Tag": "noindex" } },
+      { glob: "/a/*.m4a", headers: { "Content-Type": "audio/mp4" } },
+    ] },
   });
   const pop = await api(tok, "POST", `${API}/${ver.name}:populateFiles`, { files });
   const need = new Set(pop.uploadRequiredHashes ?? []);
-  if (need.has(hash)) await api(tok, "POST", `${pop.uploadUrl}/${hash}`, gz, true);
-  need.delete(hash);
+  for (const [h, gz] of Object.entries(blobs)) if (need.has(h)) { await api(tok, "POST", `${pop.uploadUrl}/${h}`, gz, true); need.delete(h); }
   if (need.size) console.log(`ไฟล์เก่า ${need.size} ไฟล์หายจาก Hosting แล้ว — ตัดออกจากรายการ`);
   await api(tok, "PATCH", `${API}/${ver.name}?update_mask=status`, { status: "FINALIZED" });
-  await api(tok, "POST", `${API}/sites/${site}/releases?versionName=${encodeURIComponent(ver.name)}`, { message: `line audio ${today}` });
+  await api(tok, "POST", `${API}/sites/${site}/releases?versionName=${encodeURIComponent(ver.name)}`, { message: `line media ${today}` });
 
   const next = {};
   for (const [p, h] of Object.entries(files)) if (!need.has(h)) next[p] = { hash: h, date: man[p]?.date ?? today };
   await ref.set({ files: next, updatedAt: new Date().toISOString() });
-  return `https://${site}.web.app${path}`;
+  return paths.map((p) => `https://${site}.web.app${p}`);
 }
 
 /** read today's clips from Firestore → local files in play order */
