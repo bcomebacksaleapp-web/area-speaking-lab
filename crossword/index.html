@@ -159,8 +159,8 @@ details ul{padding-left:18px;margin:6px 0}
     <li>คำใบ้เป็น<b>ภาษาไทย</b> แตะ<b>ไทล์ตัวอักษร</b>เพื่อเติมคำอังกฤษ</li>
     <li>ไทล์เป็น<b>กองรวมของทั้งกระดาน</b> 1 ไทล์ = 1 ช่อง มีตัวหลอกปน — วางผิดคำ ไทล์จะไม่พอ</li>
     <li>แตะช่องซ้ำเพื่อสลับ แนวนอน ↔ แนวตั้ง</li>
-    <li>สลับคำใบ้ <b>ไทย ⇄ EN</b> มุมซ้ายบน (EN = เติมคำในประโยค, เล่น EN ทั้งเกม +15)</li>
-    <li>ตอบถูก +10 แต้ม + จำนวนตัวอักษร · ใบ้ −5 · ตรวจเจอผิด −2</li>
+    <li>สลับคำใบ้ <b>ไทย ⇄ EN</b> มุมซ้ายบน — EN (เติมคำในประโยค) ได้แต้ม <b>×1.5 ต่อคำ</b> + โบนัส 20 ถ้าตอบด้วย EN ทุกคำ</li>
+    <li>ตอบถูก +10 แต้ม + จำนวนตัวอักษร (EN ×1.5) · ใบ้ −5 · ตรวจเจอผิด −2</li>
     <li>โบนัส: เร็ว ⚡ · ไร้ที่ติ 💎 · โจทย์ประจำวัน 📅</li>
   </ul>
   <button class="btn p" id="go" style="width:100%">เริ่มเล่น ▶</button>
@@ -216,7 +216,7 @@ const SEEN = "xw:seen";
 const seen = () => JSON.parse(localStorage.getItem(SEEN) || "{}");
 const markSeen = (ws) => { const s = seen(); for (const w of ws) s[clean(w)] = bkk(); localStorage.setItem(SEEN, JSON.stringify(s)); };
 
-let LANG = localStorage.getItem("xw:lang") || "th", thUsed = false;
+let LANG = localStorage.getItem("xw:lang") || "th", thUsed = false, enWords = {};  // enWords: คำที่ตอบถูกตอนใช้คำใบ้อังกฤษ
 let pool = daily, seed = day, P, G, entries, cur = 0, pos = 0, hints = 0, wrongs = 0, t0 = 0, elapsed = 0, tick, solved = new Set(), started = false;
 const KEY = () => `xw:${pool.join(",")}:${seed}`;
 const isDaily = () => seed === day && pool === daily && day === bkk();
@@ -242,8 +242,8 @@ function start(showIntro) {
   G = [...Array(P.rows)].map(() => Array(P.cols).fill(null));
   for (const e of entries) e.cells.forEach(([r, c], k) => { G[r][c] ??= { ans: e.word[k], val: "", hint: false, bad: false, of: [] }; G[r][c].of.push(e.i); });
   const saved = JSON.parse(localStorage.getItem(KEY()) || "null");
-  hints = 0; wrongs = 0; elapsed = 0; t0 = 0; started = false; solved = new Set(); thUsed = LANG === "th";
-  if (saved) { saved.v.forEach((row, r) => row.forEach((ch, c) => { if (G[r][c] && ch) G[r][c].val = ch; })); hints = saved.h || 0; wrongs = saved.x || 0; elapsed = saved.t || 0; thUsed = !!saved.th; }
+  hints = 0; wrongs = 0; elapsed = 0; t0 = 0; started = false; solved = new Set(); thUsed = LANG === "th"; enWords = {};
+  if (saved) { saved.v.forEach((row, r) => row.forEach((ch, c) => { if (G[r][c] && ch) G[r][c].val = ch; })); hints = saved.h || 0; wrongs = saved.x || 0; elapsed = saved.t || 0; thUsed = !!saved.th; enWords = saved.en || {}; }
   entries.forEach((e) => isSolved(e) && solved.add(e.i));
   $("sub").textContent = `${who ? who + " · " : ""}${isDaily() ? `โจทย์ประจำวัน ${dayTh}` : "ชุดฝึกเพิ่ม"}`;
   draw(); lists();
@@ -263,7 +263,7 @@ const lvRange = () => { const l = [...new Set(entries.map((e) => DICT[e.word]?.l
 const secs = () => Math.floor((elapsed + (t0 ? Date.now() - t0 : 0)) / 1000);
 const timeTxt = () => { const s = secs(); $("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 function begin() { started = true; if (!t0 && solved.size < entries.length) t0 = Date.now(); }
-const save = () => localStorage.setItem(KEY(), JSON.stringify({ v: G.map((r) => r.map((x) => x?.val || "")), h: hints, x: wrongs, t: secs() * 1000, th: thUsed }));
+const save = () => localStorage.setItem(KEY(), JSON.stringify({ v: G.map((r) => r.map((x) => x?.val || "")), h: hints, x: wrongs, t: secs() * 1000, th: thUsed, en: enWords }));
 const isSolved = (e) => e.cells.every(([r, c]) => G[r][c].val === G[r][c].ans);
 const locked = (r, c) => G[r][c].of.some((i) => solved.has(i));
 
@@ -315,7 +315,7 @@ function setLang(l, user) {
   if (l === "th" && started && solved.size < (entries?.length || 0)) thUsed = true;
   document.querySelectorAll("#lang i").forEach((i) => i.classList.toggle("on", i.dataset.l === l));
   if (entries) { lists(); select(cur, pos); save(); }
-  if (user) toast(l === "en" ? "🇬🇧 คำใบ้อังกฤษ (เติมคำในประโยค) · จบทั้งเกม +15 แต้ม" : "🇹🇭 คำใบ้ไทย");
+  if (user) toast(l === "en" ? "🇬🇧 ใบ้อังกฤษ: แต้ม ×1.5 ต่อคำ" : "🇹🇭 ใบ้ไทย: แต้มปกติ");
 }
 $("lang").onclick = () => setLang(LANG === "th" ? "en" : "th", true);
 function lists() {
@@ -369,8 +369,8 @@ function back() {
 function shake(e) { sfx("bad"); e.cells.forEach(([r, c]) => { const d = cellEl(r, c); if (!d) return; d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }); }
 function afterChange() {
   for (const e of entries) if (!solved.has(e.i) && isSolved(e)) {
-    solved.add(e.i); speak(e.word); navigator.vibrate?.(25); sfx("ok");
-    toast(`✅ ${e.word.toLowerCase()} — ${DICT[e.word]?.th || ""}  +${10 + e.word.length}`);
+    solved.add(e.i); if (LANG === "en") enWords[e.i] = 1; speak(e.word); navigator.vibrate?.(25); sfx("ok");
+    toast(`✅ ${e.word.toLowerCase()} — ${DICT[e.word]?.th || ""}  +${wordPts(e)}${enWords[e.i] ? " 🇬🇧×1.5" : ""}`);
     if (solved.size === entries.length) finish();
   }
   save();
@@ -449,15 +449,20 @@ $("go").onclick = () => { $("intro").classList.remove("on"); begin(); sfx("tap")
 $("openhelp").onclick = () => { $("list").classList.remove("on"); $("intro").classList.add("on"); };
 
 // ---------- คะแนน & รางวัล ----------
+// แต้มต่อคำ = 10 + จำนวนตัวอักษร; ถ้าตอบถูกตอนใช้คำใบ้อังกฤษ ×1.5 (ยากกว่า → ได้มากกว่า)
+const allEn = () => entries.length > 0 && entries.every((e) => enWords[e.i]);
+const wordPts = (e) => Math.round((10 + e.word.length) * (enWords[e.i] ? 1.5 : 1));
 function score(final = false) {
-  const words = entries.filter((e) => solved.has(e.i)).reduce((a, e) => a + 10 + e.word.length, 0);
-  const rows = [[`คำที่ตอบได้ ${solved.size} คำ`, words]];
+  const done = entries.filter((e) => solved.has(e.i)), th = done.filter((e) => !enWords[e.i]), en = done.filter((e) => enWords[e.i]);
+  const rows = [];
+  if (th.length || !en.length) rows.push([`🇹🇭 ตอบได้ด้วยใบ้ไทย ${th.length} คำ`, th.reduce((a, e) => a + wordPts(e), 0)]);
+  if (en.length) rows.push([`🇬🇧 ตอบได้ด้วยใบ้อังกฤษ ${en.length} คำ (×1.5)`, en.reduce((a, e) => a + wordPts(e), 0)]);
   if (final) {
     const s = secs();
     if (s <= 120) rows.push(["⚡ เร็วมาก (≤ 2 นาที)", 30]); else if (s <= 300) rows.push(["⏱️ เร็ว (≤ 5 นาที)", 15]);
     if (!hints && !wrongs) rows.push(["💎 ไร้ที่ติ (ไม่ใบ้ ไม่ผิด)", 25]);
     if (isDaily()) rows.push(["📅 โจทย์ประจำวัน", 20]);
-    if (!thUsed) rows.push(["🇬🇧 คำใบ้อังกฤษทั้งเกม", 15]);
+    if (allEn()) rows.push(["🇬🇧 ตอบด้วยใบ้อังกฤษทุกคำ", 20]);
   }
   if (hints) rows.push([`💡 ใบ้ ${hints} ครั้ง`, -5 * hints]);
   if (wrongs) rows.push([`❌ ผิด ${wrongs} ช่อง`, -2 * wrongs]);
@@ -490,7 +495,7 @@ function finish(reopen = false) {
   const already = !!localStorage.getItem(doneKey);
   const pr = loadP(), oldRank = rankOf(pr.points);
   if (!already) {
-    pr.points += sc.total; pr.clears++; if (st === 3) pr.perfect++; if (sec <= 120) pr.fast++; if (new Date().getHours() >= 21) pr.night++; if (!thUsed) pr.en++;
+    pr.points += sc.total; pr.clears++; if (st === 3) pr.perfect++; if (sec <= 120) pr.fast++; if (new Date().getHours() >= 21) pr.night++; if (allEn()) pr.en++;
     if (isDaily() && !pr.days.includes(day)) pr.days.push(day);
     pr.bestStreak = Math.max(pr.bestStreak, dayStreak(pr.days));
     localStorage.setItem(doneKey, JSON.stringify({ score: sc.total, st, sec }));
