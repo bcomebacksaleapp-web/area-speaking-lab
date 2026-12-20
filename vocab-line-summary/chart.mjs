@@ -114,3 +114,23 @@ export function progressPng(d) {
   });
   return g.canvas.toBuffer("image/png");
 }
+
+/** รูปตัวอย่างครอสเวิร์ด (ช่องว่าง + เลขข้อ) สำหรับการ์ด LINE — คืน {png, ratio} */
+export function crosswordPng(P, title = "ครอสเวิร์ด · คำที่จำได้") {
+  const W = 1040, pad = 60, head = 150;
+  const cs = Math.min(84, Math.floor((W - pad * 2) / P.cols)), gap = Math.max(4, Math.round(cs * 0.08));
+  const gw = P.cols * cs, gh = P.rows * cs, H = Math.max(560, head + gh + pad);
+  const g = createCanvas(W, H).getContext("2d");
+  g.fillStyle = "#1B1E2E"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#FFFFFF"; fnt(g, 48, "ThB"); g.fillText(title, pad, 80);
+  g.fillStyle = "#AEB3C7"; fnt(g, 28, "Th"); g.fillText(`${P.entries.length} คำ · แตะเพื่อเล่น`, pad, 122);
+  const ox = (W - gw) / 2, oy = head + (H - head - pad - gh) / 2 + 10;
+  const cells = new Set(), nums = {};
+  for (const e of P.entries) { nums[e.row + "," + e.col] = e.num; for (let i = 0; i < e.word.length; i++) cells.add(`${e.row + (e.dir === "d" ? i : 0)},${e.col + (e.dir === "a" ? i : 0)}`); }
+  for (const k of cells) {
+    const [r, c] = k.split(",").map(Number), x = ox + c * cs + gap / 2, y = oy + r * cs + gap / 2;
+    g.fillStyle = "#FFFFFF"; rr(g, x, y, cs - gap, cs - gap, Math.round(cs * 0.14)); g.fill();
+    if (nums[k]) { g.fillStyle = "#7A7F93"; fnt(g, Math.round(cs * 0.26), "PopM"); g.fillText(String(nums[k]), x + cs * 0.08, y + cs * 0.3); }
+  }
+  return { png: g.canvas.toBuffer("image/png"), ratio: `${W}:${H}` };
+}

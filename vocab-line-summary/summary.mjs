@@ -4,7 +4,8 @@ import { join } from "node:path";
 // อ่านจาก Firestore: users/{uid}/vocabDays (SITE VOCAB), users/{uid}/oxDays (Oxford 3000 Dice)
 // รันโดย GitHub Actions ทุกวัน ~21:30 น. ค่าลับทั้งหมดอยู่ใน GitHub Secrets ไม่อยู่ในโค้ด
 import admin from "firebase-admin";
-import { progressPng } from "./chart.mjs";
+import { progressPng, crosswordPng } from "./chart.mjs";
+import { build as buildXw, rng as xwRng, usable as xwUsable } from "../crossword/xw.js";
 import { bundle, host, hostMany, fetchClips, fetchWordRecs, pruneCloud, demoFiles, tmp } from "./audio.mjs";
 
 
@@ -366,34 +367,53 @@ if (total === 0 && !(voice && voice.day === today)) {
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
-// ---- bubble ④ รูปกราฟ 7 วัน + ⑤ การ์ดปุ่มเข้าแอป (ส่งในครั้งเดียวกัน ไม่เสียโควตาเพิ่ม) ----
-let chartUrl = null;
+// ---- bubble ④ รูปกราฟ 7 วัน + ⑤ มินิเกมครอสเวิร์ดจากคำที่จำได้ (ส่งในครั้งเดียวกัน ไม่เสียโควตาเพิ่ม) ----
+const APP = "https://bcomebacksaleapp-web.github.io/area-speaking-lab/";
+// คำสำหรับเกม: คำที่ "จำได้แล้ว" ที่อยู่ใน Oxford 3000 (มีคำใบ้ไทย) — คำที่เพิ่งจำได้วันนี้มาก่อน แล้วสุ่มจากคลังที่เหลือ
+const inOx = (w) => xwUsable(w) && LV[String(w).toLowerCase()];
+const newToday = [...new Set(known.filter(inOx).map((w) => String(w).toLowerCase()))];
+const rest = knownAll.map((w) => String(w).toLowerCase()).filter((w) => inOx(w) && !newToday.includes(w));
+{ const r = xwRng(today); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } }
+const xwWords = [...newToday.slice(0, 6), ...rest].slice(0, 14);
+const xwUrl = `${APP}crossword/?${new URLSearchParams({ ...(xwWords.length >= 4 ? { w: xwWords.join(",") } : {}), d: today, n: process.env.LEARNER_NAME || "PP" })}`;
+let chartUrl = null, xwImg = null;
 if (fdb && uid && hostSite) {
   try {
+    const dir = tmp(), files = [];
     const days = [...Array(7)].map((_, i) => { const k = bkk(i - 6); return { day: k, site: count(site[k]), ox: count(ox[k]) }; });
     const png = progressPng({
       name: process.env.LEARNER_NAME || "PP", days, goal,
       stats: { today: total, streak, known: knownAll.length, voiceSec: voice && voice.day === today ? voice.sec : 0 },
       levels: byLv,
     });
-    const f = join(tmp(), "progress.png"); writeFileSync(f, png);
-    [chartUrl] = await hostMany({ admin, db: fdb, uid, files: [{ file: f, ext: "png" }], today, site: hostSite });
+    writeFileSync(join(dir, "progress.png"), png); files.push({ file: join(dir, "progress.png"), ext: "png" });
+    if (xwWords.length >= 4) {
+      const P = buildXw(xwWords, today, 8), x = crosswordPng(P);
+      writeFileSync(join(dir, "xw.png"), x.png); files.push({ file: join(dir, "xw.png"), ext: "png" });
+      xwImg = { ratio: x.ratio, n: P.entries.length, words: P.entries.map((e) => e.word.toLowerCase()) };
+      console.log(`ครอสเวิร์ด: ${P.entries.length} คำ (${xwImg.words.join(", ")})`);
+    }
+    const urls = await hostMany({ admin, db: fdb, uid, files, today, site: hostSite });
+    chartUrl = urls[0]; if (xwImg) xwImg.url = urls[1];
     console.log(`รูปกราฟ: ${Math.round(png.length / 1024)} KB → ${chartUrl.replace(/[0-9a-f]{24}/, "…")}`);
-  } catch (e) { console.error("ทำรูปกราฟไม่สำเร็จ (ยังส่งข้อความปกติ): " + (e.message || e)); }
+  } catch (e) { console.error("ทำรูปไม่สำเร็จ (ยังส่งข้อความปกติ): " + (e.message || e)); }
 }
-const APP = "https://bcomebacksaleapp-web.github.io/area-speaking-lab/";
-const ob = (u) => { const [a, h] = u.split("#"); return a + (a.includes("?") ? "&" : "?") + "openExternalBrowser=1" + (h ? "#" + h : ""); };
-const btn = (label, uri, color) => ({ type: "button", style: "primary", height: "sm", color, action: { type: "uri", label, uri: ob(uri) } });
+const lvRange = (() => { const l = [...new Set((xwImg?.words || []).map((w) => LV[w]).filter(Boolean))].sort(); return l.length ? (l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0]) : ""; })();
 const flex = {
-  type: "flex", altText: "เปิดแอปฝึกต่อ",
+  type: "flex", altText: "🧩 ครอสเวิร์ดจากคำที่จำได้ — แตะเพื่อเล่น",
   contents: { type: "bubble", size: "kilo",
+    ...(xwImg?.url ? { hero: { type: "image", url: xwImg.url, size: "full", aspectRatio: xwImg.ratio, aspectMode: "cover", action: { type: "uri", label: "เล่น", uri: xwUrl } } } : {}),
     body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "16px", contents: [
-      { type: "text", text: "ฝึกต่อพรุ่งนี้ 👇", weight: "bold", size: "md", color: "#1B1E2E" },
-      { type: "text", text: `เป้าวันละ ${goal} คำ${streak > 0 ? ` · ต่อ streak วันที่ ${streak + (practiced(today) ? 1 : 0)}` : ""}`, size: "xs", color: "#7A7F93", wrap: true },
-      { type: "box", layout: "horizontal", spacing: "sm", margin: "md", contents: [btn("📘 Oxford", APP + "oxford3000/", "#3B6FE0"), btn("🏗️ ศัพท์งาน", APP + "site-vocab/", "#E0A21F")] },
-      { type: "box", layout: "horizontal", spacing: "sm", contents: [btn("🗣️ ฝึกพูด", APP, "#8A5CD6"), btn("📈 ภาพรวม", APP + "#tab=progress", "#2E9E6B")] },
+      { type: "text", text: "🧩 ครอสเวิร์ดคำที่จำได้", weight: "bold", size: "md", color: "#1B1E2E" },
+      { type: "text", wrap: true, size: "xs", color: "#7A7F93",
+        text: xwImg ? `${xwImg.n} คำจากคลังที่จำได้แล้ว${lvRange ? ` · ${lvRange}` : ""} · ใบ้เป็นภาษาไทย` : "ฝึกคำพื้นฐาน A1–A2 · ใบ้เป็นภาษาไทย" },
+      { type: "text", wrap: true, size: "xs", color: "#7A7F93", text: `${who2()} เล่นทวนคำก่อนนอน 2 นาที 😉` },
+    ] },
+    footer: { type: "box", layout: "vertical", paddingAll: "12px", contents: [
+      { type: "button", style: "primary", color: "#3B6FE0", height: "sm", action: { type: "uri", label: "เล่นเลย ▶", uri: xwUrl } },
     ] } },
 };
+function who2() { return partner && mode !== "test" ? `${process.env.PARTNER_NAME || "Namfon"} ลองแข่งกับ ${process.env.LEARNER_NAME || "PP"} ดูก็ได้ —` : "ลอง"; }
 let targets = mode === "test" || demo || noPartner ? [process.env.LINE_USER_ID] : to;
 // สรุปจริง: แฟนมาก่อน (จุดประสงค์หลัก); ทดสอบ/เดโม = ข้อความรอง
 if (!(mode === "test" || demo)) targets = [...targets].sort((a) => (a === process.env.LINE_PARTNER_USER_ID ? -1 : 1));
