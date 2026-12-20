@@ -1,9 +1,8 @@
 name: SITE VOCAB - LINE reminder
 
 on:
-  schedule:
-    # 12:45 UTC = 19:45 เวลาไทย (GitHub มักดีเลย์ 5–20 นาที → ถึงราว 20:00)
-    - cron: "45 12 * * *"
+  # ปิดตารางเวลา (เดิม cron "45 12 * * *"): ซ้ำกับ "เตือน 20:00" ของ vocab-line-summary,
+  # ดีเลย์ไปถึงเที่ยงคืน และกินโควตา LINE ฟรี (300/เดือน) — ยังกดรันเองได้
   workflow_dispatch:
     inputs:
       mode:

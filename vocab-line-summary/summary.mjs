@@ -19,6 +19,32 @@ async function logSend(kind, to, text, extra = {}) {
     console.log(`บันทึกประวัติแล้ว (${kind} → ${who.join(", ")})`);
   } catch (e) { console.error("บันทึกประวัติไม่สำเร็จ: " + (e.message || e)); }
 }
+
+// ---- โควตา LINE (แพ็กเกจฟรีไทย 300 ข้อความ/เดือน, นับ = จำนวนครั้งส่ง × จำนวนผู้รับ; หลาย bubble ในครั้งเดียวนับ 1) ----
+// สำรองโควตาไว้ให้ "สรุปทุกคืน" ถึงสิ้นเดือนก่อน แล้วค่อยปล่อยให้ข้อความรอง (เตือน/ทดสอบ) ใช้ส่วนที่เหลือ
+async function lineQuota() {
+  try {
+    const h = { Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` };
+    const [q, c] = await Promise.all(["quota", "quota/consumption"].map((u) => fetch(`https://api.line.me/v2/bot/message/${u}`, { headers: h }).then((r) => r.json())));
+    const limit = q.type === "limited" ? q.value : Infinity, used = c.totalUsage || 0;
+    const now = new Date(Date.now() + 7 * 3600e3), dim = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+    const nightsLeft = dim - now.getUTCDate() + 1; // รวมคืนนี้
+    const rec = [process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean).length;
+    const q0 = { limit, used, left: limit - used, nightsLeft, reserve: nightsLeft * rec };
+    console.log(`โควตา LINE: ใช้ ${used}/${limit} เหลือ ${q0.left} · สำรองสรุปถึงสิ้นเดือน ${q0.reserve} (${nightsLeft} คืน × ${rec} คน)`);
+    return q0;
+  } catch (e) { console.error("เช็กโควตาไม่ได้ (ส่งตามปกติ): " + (e.message || e)); return null; }
+}
+/** ตัดผู้รับให้พอโควตา: priority "summary" ใช้สำรองได้, "extra" (เตือน/ทดสอบ/ping) ใช้ได้เฉพาะส่วนเกินสำรอง; คนแรกใน list สำคัญกว่า */
+async function fitQuota(to, priority) {
+  const q = await lineQuota();
+  if (!q || q.limit === Infinity) return to;
+  // คืนนี้ของสรุปถูกนับในสำรองแล้ว → สรุปใช้ได้ทั้งหมดที่เหลือ
+  const room = priority === "summary" ? q.left : q.left - q.reserve;
+  const out = to.slice(0, Math.max(0, room));
+  if (out.length < to.length) console.log(`⚠️ โควตาไม่พอ: ส่ง ${out.length}/${to.length} คน (${priority})`);
+  return out;
+}
 const mode = process.env.MODE || "auto"; // auto | test (test = ส่งให้ตัวเองเท่านั้น ไม่ต้องมี userId แฟน)
 if (mode === "ping" || mode === "ping-partner" || mode === "ping-all") {
   // ทดสอบ LINE อย่างเดียว ไม่อ่าน Firebase
@@ -26,6 +52,8 @@ if (mode === "ping" || mode === "ping-partner" || mode === "ping-all") {
   if (miss0.length) { console.error("ขาด Secrets: " + miss0.join(", ")); process.exit(1); }
   const pingTo = mode === "ping-all" ? [process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean)
     : [mode === "ping-partner" && process.env.LINE_PARTNER_USER_ID ? process.env.LINE_PARTNER_USER_ID : process.env.LINE_USER_ID];
+  if (!/หมดอายุ|token/i.test(process.env.PING_TEXT || "")) { const ok = await fitQuota(pingTo, "extra"); pingTo.length = 0; pingTo.push(...ok); }
+  if (!pingTo.length) { console.log("ข้าม ping — เก็บโควตาไว้ให้สรุปทุกคืน"); process.exit(0); }
   const r = await fetch(`https://api.line.me/v2/bot/message/${pingTo.length > 1 ? "multicast" : "push"}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` },
@@ -150,7 +178,8 @@ if (mode === "remind") {
   const useCoach = style === "coach" || (style !== "soft" && dayNo % 2 === 0);
   const txt = (useCoach ? coach : soft).join("\n");
   console.log(`สไตล์เตือน: ${useCoach ? "coach" : "soft"} (${style})`);
-  const rTo = [process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean);
+  const rTo = await fitQuota([process.env.LINE_USER_ID, process.env.LINE_PARTNER_USER_ID].filter(Boolean), "extra");
+  if (!rTo.length) { console.log("ข้ามการเตือน — เก็บโควตาไว้ให้สรุปทุกคืน"); process.exit(0); }
   const r = await fetch(`https://api.line.me/v2/bot/message/${rTo.length > 1 ? "multicast" : "push"}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to: rTo.length > 1 ? rTo : rTo[0], messages: [{ type: "text", text: txt }] }) });
   if (!r.ok) { console.error(`LINE ส่งไม่สำเร็จ ${r.status}: ${await r.text()}`); process.exit(1); }
   if (sentRef && process.env.ONCE_PER_DAY) await sentRef.set({ lastRemind: today }, { merge: true }); // เทสเองไม่นับ
@@ -334,7 +363,11 @@ if (total === 0 && !(voice && voice.day === today)) {
 const text = lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n").slice(0, 4900);
 console.log(text);
 
-const targets = mode === "test" || demo || noPartner ? [process.env.LINE_USER_ID] : to;
+let targets = mode === "test" || demo || noPartner ? [process.env.LINE_USER_ID] : to;
+// สรุปจริง: แฟนมาก่อน (จุดประสงค์หลัก); ทดสอบ/เดโม = ข้อความรอง
+if (!(mode === "test" || demo)) targets = [...targets].sort((a) => (a === process.env.LINE_PARTNER_USER_ID ? -1 : 1));
+targets = await fitQuota(targets, mode === "test" || demo ? "extra" : "summary");
+if (!targets.length) { console.log("ข้าม — โควตา LINE เดือนนี้ไม่พอ"); process.exit(0); }
 const url = targets.length > 1 ? "https://api.line.me/v2/bot/message/multicast" : "https://api.line.me/v2/bot/message/push";
 const res = await fetch(url, {
   method: "POST",
