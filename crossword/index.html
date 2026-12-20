@@ -19,6 +19,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ttl{min-width:0}
 h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .sub{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.lang{background:var(--card);color:var(--mute);padding:2px;gap:0;margin-left:4px}.chip.lang i{font-style:normal;padding:0 8px;border-radius:6px}.chip.lang i.on{background:var(--ox);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:11.5px;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
 .stats{display:flex;gap:6px;flex-shrink:0}
 .pill{background:var(--card);border-radius:11px;padding:4px 8px;text-align:center;min-width:48px}
@@ -43,6 +44,7 @@ h1{font-size:19px;margin:0;line-height:1.2;white-space:nowrap;font-weight:700}
 .clue .t{flex:1;min-width:0;text-align:center}
 .clue .d{font-size:11.5px;opacity:.65}
 .clue .m{font-size:16.5px;font-weight:600;line-height:1.3}
+.clue .m .en{font-size:15px;font-weight:500}.blank{letter-spacing:1px;color:var(--cur)}
 .lv{font-size:10.5px;background:rgba(255,255,255,.16);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;font-weight:600}
 .nav{background:none;border:0;color:#fff;font-size:26px;width:38px;height:38px;cursor:pointer;flex-shrink:0}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
@@ -111,6 +113,7 @@ details ul{padding-left:18px;margin:6px 0}
       <h1>🧩 ครอสเวิร์ด</h1>
       <div class="sub" id="sub">คำที่จำได้แล้ว</div>
       <span class="chip" id="rank">🌱 มือใหม่</span>
+      <span class="chip lang" id="lang"><i data-l="th">ไทย</i><i data-l="en">EN</i></span>
     </div>
     <div class="stats">
       <div class="pill"><b id="pts">0</b><span>แต้ม</span></div>
@@ -156,6 +159,7 @@ details ul{padding-left:18px;margin:6px 0}
     <li>คำใบ้เป็น<b>ภาษาไทย</b> แตะ<b>ไทล์ตัวอักษร</b>เพื่อเติมคำอังกฤษ</li>
     <li>ไทล์เป็น<b>กองรวมของทั้งกระดาน</b> 1 ไทล์ = 1 ช่อง มีตัวหลอกปน — วางผิดคำ ไทล์จะไม่พอ</li>
     <li>แตะช่องซ้ำเพื่อสลับ แนวนอน ↔ แนวตั้ง</li>
+    <li>สลับคำใบ้ <b>ไทย ⇄ EN</b> มุมซ้ายบน (EN = เติมคำในประโยค, เล่น EN ทั้งเกม +15)</li>
     <li>ตอบถูก +10 แต้ม + จำนวนตัวอักษร · ใบ้ −5 · ตรวจเจอผิด −2</li>
     <li>โบนัส: เร็ว ⚡ · ไร้ที่ติ 💎 · โจทย์ประจำวัน 📅</li>
   </ul>
@@ -197,7 +201,7 @@ const dayTh = new Date(day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "n
 // ---------- ข้อมูลคำ ----------
 const DICT = {};
 try {
-  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4] };
+  for (const r of await (await fetch("../oxford3000.json")).json()) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: [r[5], r[7], r[8]].filter(Boolean) };
 } catch { /* ออฟไลน์: เล่นได้แต่ไม่มีคำใบ้ไทย */ }
 const fromUrl = (k) => (Q.get(k) || "").split(",").map((s) => s.trim()).filter(usable);
 let daily = fromUrl("w");                 // โจทย์ประจำวัน (สรุป LINE เลือกให้ ไม่ซ้ำในรอบ 30 วัน)
@@ -212,6 +216,7 @@ const SEEN = "xw:seen";
 const seen = () => JSON.parse(localStorage.getItem(SEEN) || "{}");
 const markSeen = (ws) => { const s = seen(); for (const w of ws) s[clean(w)] = bkk(); localStorage.setItem(SEEN, JSON.stringify(s)); };
 
+let LANG = localStorage.getItem("xw:lang") || "th", thUsed = false;
 let pool = daily, seed = day, P, G, entries, cur = 0, pos = 0, hints = 0, wrongs = 0, t0 = 0, elapsed = 0, tick, solved = new Set(), started = false;
 const KEY = () => `xw:${pool.join(",")}:${seed}`;
 const isDaily = () => seed === day && pool === daily && day === bkk();
@@ -237,8 +242,8 @@ function start(showIntro) {
   G = [...Array(P.rows)].map(() => Array(P.cols).fill(null));
   for (const e of entries) e.cells.forEach(([r, c], k) => { G[r][c] ??= { ans: e.word[k], val: "", hint: false, bad: false, of: [] }; G[r][c].of.push(e.i); });
   const saved = JSON.parse(localStorage.getItem(KEY()) || "null");
-  hints = 0; wrongs = 0; elapsed = 0; t0 = 0; started = false; solved = new Set();
-  if (saved) { saved.v.forEach((row, r) => row.forEach((ch, c) => { if (G[r][c] && ch) G[r][c].val = ch; })); hints = saved.h || 0; wrongs = saved.x || 0; elapsed = saved.t || 0; }
+  hints = 0; wrongs = 0; elapsed = 0; t0 = 0; started = false; solved = new Set(); thUsed = LANG === "th";
+  if (saved) { saved.v.forEach((row, r) => row.forEach((ch, c) => { if (G[r][c] && ch) G[r][c].val = ch; })); hints = saved.h || 0; wrongs = saved.x || 0; elapsed = saved.t || 0; thUsed = !!saved.th; }
   entries.forEach((e) => isSolved(e) && solved.add(e.i));
   $("sub").textContent = `${who ? who + " · " : ""}${isDaily() ? `โจทย์ประจำวัน ${dayTh}` : "ชุดฝึกเพิ่ม"}`;
   draw(); lists();
@@ -258,7 +263,7 @@ const lvRange = () => { const l = [...new Set(entries.map((e) => DICT[e.word]?.l
 const secs = () => Math.floor((elapsed + (t0 ? Date.now() - t0 : 0)) / 1000);
 const timeTxt = () => { const s = secs(); $("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 function begin() { started = true; if (!t0 && solved.size < entries.length) t0 = Date.now(); }
-const save = () => localStorage.setItem(KEY(), JSON.stringify({ v: G.map((r) => r.map((x) => x?.val || "")), h: hints, x: wrongs, t: secs() * 1000 }));
+const save = () => localStorage.setItem(KEY(), JSON.stringify({ v: G.map((r) => r.map((x) => x?.val || "")), h: hints, x: wrongs, t: secs() * 1000, th: thUsed }));
 const isSolved = (e) => e.cells.every(([r, c]) => G[r][c].val === G[r][c].ans);
 const locked = (r, c) => G[r][c].of.some((i) => solved.has(i));
 
@@ -293,7 +298,26 @@ function paint() {
   renderTray();
   document.querySelectorAll("#list li[data-i]").forEach((li) => { li.classList.toggle("on", +li.dataset.i === cur); li.classList.toggle("done", solved.has(+li.dataset.i)); });
 }
-const clueHtml = (e) => { const d = DICT[e.word]; return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`; };
+// คำใบ้อังกฤษ: ประโยคตัวอย่างที่เว้นคำตอบเป็น ____ (รองรับรูป -s/-es/-d/-ed/-ing) — ไม่มีประโยคที่ใช้ได้ → บอกตัวแรก + จำนวนตัวอักษร
+const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+function enClue(e) {
+  const w = e.word.toLowerCase(), stem = w.replace(/e$/, ""), re = new RegExp(`\\b(${w}|${stem})(s|es|d|ed|ing)?\\b`, "i");
+  for (const x of DICT[e.word]?.ex || []) if (re.test(x)) return esc(x).replace(re, `<span class="blank">${"_".repeat(Math.min(w.length, 8))}</span>`);
+  return `Starts with “${e.word[0]}” · ${e.word.length} letters`;
+}
+const clueHtml = (e) => {
+  const d = DICT[e.word];
+  if (LANG === "en") return `<span class="en">${enClue(e)}</span>${d ? `<span class="lv">${d.lv}</span>` : ""}`;
+  return d ? `${d.th}<span class="lv">${d.lv}</span>` : `(${e.word.length} ตัวอักษร)`;
+};
+function setLang(l, user) {
+  LANG = l; localStorage.setItem("xw:lang", l);
+  if (l === "th" && started && solved.size < (entries?.length || 0)) thUsed = true;
+  document.querySelectorAll("#lang i").forEach((i) => i.classList.toggle("on", i.dataset.l === l));
+  if (entries) { lists(); select(cur, pos); save(); }
+  if (user) toast(l === "en" ? "🇬🇧 คำใบ้อังกฤษ (เติมคำในประโยค) · จบทั้งเกม +15 แต้ม" : "🇹🇭 คำใบ้ไทย");
+}
+$("lang").onclick = () => setLang(LANG === "th" ? "en" : "th", true);
 function lists() {
   for (const dir of ["a", "d"]) $("l" + dir).innerHTML = entries.filter((e) => e.dir === dir).map((e) => `<li data-i="${e.i}"><b>${e.num}.</b> ${clueHtml(e)} <span class="sub">(${e.word.length})</span></li>`).join("") || `<li class="sub">—</li>`;
   document.querySelectorAll("#list li[data-i]").forEach((li) => (li.onclick = () => { select(+li.dataset.i); $("list").classList.remove("on"); }));
@@ -433,6 +457,7 @@ function score(final = false) {
     if (s <= 120) rows.push(["⚡ เร็วมาก (≤ 2 นาที)", 30]); else if (s <= 300) rows.push(["⏱️ เร็ว (≤ 5 นาที)", 15]);
     if (!hints && !wrongs) rows.push(["💎 ไร้ที่ติ (ไม่ใบ้ ไม่ผิด)", 25]);
     if (isDaily()) rows.push(["📅 โจทย์ประจำวัน", 20]);
+    if (!thUsed) rows.push(["🇬🇧 คำใบ้อังกฤษทั้งเกม", 15]);
   }
   if (hints) rows.push([`💡 ใบ้ ${hints} ครั้ง`, -5 * hints]);
   if (wrongs) rows.push([`❌ ผิด ${wrongs} ช่อง`, -2 * wrongs]);
@@ -451,9 +476,10 @@ const BADGES = [
   ["c30", "🎓", "เคลียร์ 30 ชุด", (pr) => pr.clears >= 30],
   ["p1000", "💯", "สะสม 1,000 แต้ม", (pr) => pr.points >= 1000],
   ["night", "🌙", "เล่นหลัง 3 ทุ่ม", (pr) => pr.night >= 1],
+  ["en", "🇬🇧", "จบด้วยคำใบ้อังกฤษ", (pr) => pr.en >= 1],
 ];
 const PKEY = "xw:profile";
-const loadP = () => ({ points: 0, clears: 0, perfect: 0, fast: 0, night: 0, days: [], bestStreak: 0, badges: [], ...JSON.parse(localStorage.getItem(PKEY) || "{}") });
+const loadP = () => ({ points: 0, clears: 0, perfect: 0, fast: 0, night: 0, en: 0, days: [], bestStreak: 0, badges: [], ...JSON.parse(localStorage.getItem(PKEY) || "{}") });
 function dayStreak(days) { const set = new Set(days); let n = 0; const d = new Date(bkk() + "T00:00:00Z"); if (!set.has(bkk())) d.setUTCDate(d.getUTCDate() - 1); while (set.has(d.toISOString().slice(0, 10))) { n++; d.setUTCDate(d.getUTCDate() - 1); } return n; }
 function showRank() { const pr = loadP(); $("rank").textContent = `${RANKS[rankOf(pr.points)][1]} · ${pr.points.toLocaleString()} แต้ม ›`; }
 
@@ -464,7 +490,7 @@ function finish(reopen = false) {
   const already = !!localStorage.getItem(doneKey);
   const pr = loadP(), oldRank = rankOf(pr.points);
   if (!already) {
-    pr.points += sc.total; pr.clears++; if (st === 3) pr.perfect++; if (sec <= 120) pr.fast++; if (new Date().getHours() >= 21) pr.night++;
+    pr.points += sc.total; pr.clears++; if (st === 3) pr.perfect++; if (sec <= 120) pr.fast++; if (new Date().getHours() >= 21) pr.night++; if (!thUsed) pr.en++;
     if (isDaily() && !pr.days.includes(day)) pr.days.push(day);
     pr.bestStreak = Math.max(pr.bestStreak, dayStreak(pr.days));
     localStorage.setItem(doneKey, JSON.stringify({ score: sc.total, st, sec }));
@@ -519,6 +545,7 @@ let tt; function toast(s) { const t = $("toast"); t.textContent = s; t.classList
 addEventListener("resize", () => P && draw());
 document.addEventListener("visibilitychange", () => { if (document.hidden && t0) { elapsed += Date.now() - t0; t0 = 0; save(); } else if (!document.hidden && started && solved.size < entries.length) begin(); });
 showRank();
+setLang(LANG);
 start(true);
 </script>
 </body>

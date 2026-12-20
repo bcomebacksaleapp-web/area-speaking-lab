@@ -424,7 +424,7 @@ const flex = {
     body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "16px", contents: [
       { type: "text", text: "🧩 ครอสเวิร์ดคำที่จำได้", weight: "bold", size: "md", color: "#1B1E2E" },
       { type: "text", wrap: true, size: "xs", color: "#7A7F93",
-        text: xwImg ? `${xwImg.n} คำจากคลังที่จำได้แล้ว${lvRange ? ` · ${lvRange}` : ""} · ใบ้เป็นภาษาไทย` : "ฝึกคำพื้นฐาน A1–A2 · ใบ้เป็นภาษาไทย" },
+        text: xwImg ? `${xwImg.n} คำจากคลังที่จำได้แล้ว${lvRange ? ` · ${lvRange}` : ""} · ใบ้ไทย ⇄ อังกฤษ` : "ฝึกคำพื้นฐาน A1–A2 · ใบ้ไทย ⇄ อังกฤษ" },
       { type: "text", wrap: true, size: "xs", color: "#7A7F93", text: `${who2()} เล่นทวนคำก่อนนอน 2 นาที 😉` },
     ] },
     footer: { type: "box", layout: "vertical", paddingAll: "12px", contents: [
