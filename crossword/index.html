@@ -199,7 +199,7 @@ details ul{padding-left:18px;margin:6px 0}
   <div style="font-size:40px">🧩</div>
   <h3>Mini Crossword</h3>
   <div class="sub" id="aver" style="white-space:normal"></div>
-  <p style="font-size:14px;text-align:left;margin:12px 0 6px">ครอสเวิร์ดจากคำที่ <b>"จำได้แล้ว"</b> ในแอป Oxford 3000 · ส่งโจทย์ประจำวันทุกคืน 21:30 ผ่าน LINE (Area Lab) · ใช้ไทล์ตัวอักษรแบบไพ่นกกระจอก ใบ้ได้ทั้งไทยและอังกฤษ</p>
+  <p style="font-size:14px;text-align:left;margin:12px 0 6px">ครอสเวิร์ดจากคำที่ <b>"จำได้แล้ว"</b> ในแอป Oxford 3000 และ SITE VOCAB (ศัพท์ก่อสร้าง) · ส่งโจทย์ประจำวันทุกคืน 21:30 ผ่าน LINE (Area Lab) · ใช้ไทล์ตัวอักษรแบบไพ่นกกระจอก ใบ้ได้ทั้งไทยและอังกฤษ</p>
   <details open><summary>ประวัติเวอร์ชัน</summary><ul id="alog"></ul></details>
   <div class="sub" style="white-space:normal;font-size:11.5px;margin-bottom:12px">แต้ม เหรียญ และความคืบหน้าเก็บในเครื่องนี้ · ฟอนต์ IBM Plex Sans Thai · ส่วนหนึ่งของ AREA Speaking Lab</div>
   <div class="row2"><button class="btn" id="aupd">🔄 เช็กอัปเดต</button><button class="btn p" id="aclose">ปิด</button></div>
@@ -208,8 +208,9 @@ details ul{padding-left:18px;margin:6px 0}
 
 <script type="module">
 import { build, rng, usable, clean } from "./xw.js";
-const VER = "1.4.2", VER_DATE = "20 ธ.ค. 2569";
+const VER = "1.5.0", VER_DATE = "20 ธ.ค. 2569";
 const CHANGELOG = [
+  ["1.5.0", "20 ธ.ค. 69", "ศัพท์ก่อสร้าง (SITE VOCAB) เข้าครอสเวิร์ด — ป้าย 🏗️ ก่อสร้าง ใบ้ไทย/อังกฤษได้"],
   ["1.4.2", "20 ธ.ค. 69", "ปุ่มเวอร์ชัน ℹ️ ที่หัวจอ แตะครั้งเดียวเปิดหน้าเกี่ยวกับ"],
   ["1.4.1", "20 ธ.ค. 69", "แก้บัค: ปัดรางไทล์แล้วเผลอวางตัวอักษร — ตอนนี้ปัดเพื่อเลื่อน แตะเพื่อวาง"],
   ["1.4.0", "20 ธ.ค. 69", "ใบ้อังกฤษแบบข้อสอบ Oxford: ประโยคเว้นคำ + คำแปลไทยทั้งประโยค · หน้าเกี่ยวกับ + เช็กอัปเดต"],
@@ -229,8 +230,10 @@ const dayTh = new Date(day + "T00:00:00Z").toLocaleDateString("th-TH", { day: "n
 const DICT = {};
 let EXS = {}; // ประโยคตัวอย่าง + คำแปลไทยทั้งประโยค (crossword/ex.json)
 try {
-  const [ox, ex] = await Promise.all([fetch("../oxford3000.json").then((r) => r.json()), fetch("./ex.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  const [ox, ex, site] = await Promise.all([fetch("../oxford3000.json").then((r) => r.json()), fetch("./ex.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})), fetch("./site.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
   EXS = ex;
+  // ศัพท์ก่อสร้าง (SITE VOCAB) — ป้ายระดับเป็น "ก่อสร้าง"
+  for (const [w, v] of Object.entries(site)) DICT[w] = { th: v.th, lv: "ก่อสร้าง", site: true, cat: v.cat, ex: [] };
   for (const r of ox) DICT[clean(r[0])] = { th: String(r[1]).replace(/\s*\(.*?\)\s*/g, " ").trim(), lv: r[4], ex: [[r[5], r[6] || ""], [r[7], ""], [r[8], ""]].filter(([e]) => e) };
 } catch { /* ออฟไลน์: เล่นได้แต่ไม่มีคำใบ้ไทย */ }
 const fromUrl = (k) => (Q.get(k) || "").split(",").map((s) => s.trim()).filter(usable);
@@ -289,7 +292,7 @@ function start(showIntro) {
     $("intro").classList.add("on");
   }
 }
-const lvRange = () => { const l = [...new Set(entries.map((e) => DICT[e.word]?.lv).filter(Boolean))].sort(); return l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0] || ""; };
+const lvRange = () => { const all = entries.map((e) => DICT[e.word]?.lv).filter(Boolean), l = [...new Set(all.filter((x) => x !== "ก่อสร้าง"))].sort(), site = all.length - all.filter((x) => x !== "ก่อสร้าง").length; return [l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0], site ? `🏗️ ก่อสร้าง ${site} คำ` : ""].filter(Boolean).join(" · "); };
 const secs = () => Math.floor((elapsed + (t0 ? Date.now() - t0 : 0)) / 1000);
 const timeTxt = () => { const s = secs(); $("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 function begin() { started = true; if (!t0 && solved.size < entries.length) t0 = Date.now(); }
